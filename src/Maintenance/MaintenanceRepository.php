@@ -27,6 +27,7 @@ class MaintenanceRepository {
                 m.vehicle_id,
                 m.service_type,
                 m.service_date,
+                m.service_end_date,
                 m.mileage,
                 m.notes,
                 v.make AS vehicle_make,
@@ -34,7 +35,8 @@ class MaintenanceRepository {
                 v.year AS vehicle_year,
                 v.license_plate AS vehicle_plate,
                 v.type AS vehicle_type,
-                v.status AS vehicle_status
+                v.status AS vehicle_status,
+                v.image_url AS vehicle_image_url
             FROM Maintenance m
             INNER JOIN Vehicles v ON m.vehicle_id = v.vehicle_id
             WHERE 1=1
@@ -92,7 +94,8 @@ class MaintenanceRepository {
                 v.year AS vehicle_year,
                 v.license_plate AS vehicle_plate,
                 v.type AS vehicle_type,
-                v.status AS vehicle_status
+                v.status AS vehicle_status,
+                v.image_url AS vehicle_image_url
             FROM Maintenance m
             INNER JOIN Vehicles v ON m.vehicle_id = v.vehicle_id
             WHERE m.maintenance_id = :id
@@ -115,12 +118,14 @@ class MaintenanceRepository {
                 vehicle_id,
                 service_type,
                 service_date,
+                service_end_date,
                 mileage,
                 notes
             ) VALUES (
                 :vehicle_id,
                 :service_type,
                 :service_date,
+                :service_end_date,
                 :mileage,
                 :notes
             )
@@ -128,11 +133,12 @@ class MaintenanceRepository {
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
-            'vehicle_id'   => $data['vehicle_id'],
-            'service_type' => $data['service_type'],
-            'service_date' => $data['service_date'],
-            'mileage'      => $data['mileage'],
-            'notes'        => !empty($data['notes']) ? $data['notes'] : null,
+            'vehicle_id'       => $data['vehicle_id'],
+            'service_type'     => $data['service_type'],
+            'service_date'     => $data['service_date'],
+            'service_end_date' => !empty($data['service_end_date']) ? $data['service_end_date'] : $data['service_date'],
+            'mileage'          => $data['mileage'],
+            'notes'            => !empty($data['notes']) ? $data['notes'] : null,
         ]);
 
         return (int)$this->pdo->lastInsertId();
@@ -145,22 +151,24 @@ class MaintenanceRepository {
         $sql = "
             UPDATE Maintenance
             SET
-                vehicle_id   = :vehicle_id,
-                service_type = :service_type,
-                service_date = :service_date,
-                mileage      = :mileage,
-                notes        = :notes
+                vehicle_id       = :vehicle_id,
+                service_type     = :service_type,
+                service_date     = :service_date,
+                service_end_date = :service_end_date,
+                mileage          = :mileage,
+                notes            = :notes
             WHERE maintenance_id = :id
         ";
 
         $stmt = $this->pdo->prepare($sql);
         return $stmt->execute([
-            'vehicle_id'   => $data['vehicle_id'],
-            'service_type' => $data['service_type'],
-            'service_date' => $data['service_date'],
-            'mileage'      => $data['mileage'],
-            'notes'        => !empty($data['notes']) ? $data['notes'] : null,
-            'id'           => $id,
+            'vehicle_id'       => $data['vehicle_id'],
+            'service_type'     => $data['service_type'],
+            'service_date'     => $data['service_date'],
+            'service_end_date' => !empty($data['service_end_date']) ? $data['service_end_date'] : $data['service_date'],
+            'mileage'          => $data['mileage'],
+            'notes'            => !empty($data['notes']) ? $data['notes'] : null,
+            'id'               => $id,
         ]);
     }
 

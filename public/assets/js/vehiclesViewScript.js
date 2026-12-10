@@ -20,6 +20,22 @@ function closeAllVehicleModals() {
     });
 }
 
+function previewUploadedCarPhoto(fileInput, previewId) {
+    const preview = document.getElementById(previewId);
+    if (!preview || !fileInput || !fileInput.files || !fileInput.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        preview.src = e.target.result;
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+}
+
+function selectPresetCarPhoto(url, previewId) {
+    const preview = document.getElementById(previewId);
+    if (!preview) return;
+    preview.src = url && url.trim() !== '' ? url : 'assets/images/cars/fortuner.jpg';
+}
+
 function openCreateVehicleModal() {
     const el = document.getElementById('modal-create-vehicle');
     if (el) el.classList.remove('hidden');
@@ -46,6 +62,29 @@ function openEditVehicleModal(v) {
     document.getElementById('edit_registration_expiry').value = v.registration_expiry;
     document.getElementById('edit_insurance_expiry').value = v.insurance_expiry;
 
+    const rateNoteEl = document.getElementById('edit_suggested_rate_note');
+    if (rateNoteEl) {
+        rateNoteEl.value = v.suggested_rate_note || v.resolved_rate_note || '';
+    }
+
+    const previewEl = document.getElementById('edit_photo_preview');
+    if (previewEl) {
+        previewEl.src = v.resolved_image || 'assets/images/cars/fortuner.jpg';
+    }
+    const selectEl = document.getElementById('edit_image_url');
+    if (selectEl) {
+        const currentImg = v.image_url || '';
+        let matched = false;
+        for (let i = 0; i < selectEl.options.length; i++) {
+            if (selectEl.options[i].value === currentImg) {
+                selectEl.selectedIndex = i;
+                matched = true;
+                break;
+            }
+        }
+        if (!matched) selectEl.selectedIndex = 0;
+    }
+
     const el = document.getElementById('modal-edit-vehicle');
     if (el) el.classList.remove('hidden');
 }
@@ -66,6 +105,16 @@ function viewVehicleDetails(v) {
     document.getElementById('view-veh-trips').textContent = v.total_trips || 0;
     document.getElementById('view-veh-maint').textContent = v.total_maintenance_logs || 0;
 
+    const photoEl = document.getElementById('view-veh-photo');
+    if (photoEl) {
+        photoEl.src = v.resolved_image || 'assets/images/cars/fortuner.jpg';
+    }
+
+    const rateEl = document.getElementById('view-veh-rate-note');
+    if (rateEl) {
+        rateEl.textContent = v.resolved_rate_note || v.suggested_rate_note || 'Standard daily rate applies';
+    }
+
     const regSpan = `<span class="${v.reg_expiry_info ? v.reg_expiry_info.class : ''}">${v.reg_expiry_info ? v.reg_expiry_info.text : v.registration_expiry}</span>`;
     document.getElementById('view-veh-reg').innerHTML = regSpan;
 
@@ -73,10 +122,12 @@ function viewVehicleDetails(v) {
     document.getElementById('view-veh-ins').innerHTML = insSpan;
 
     const badgeEl = document.getElementById('view-veh-badge');
-    if (badgeEl && v.status_badge) {
+    if (badgeEl) {
+        const pillClass = v.status === 'Rented'
+            ? 'bg-red-600/90 text-white'
+            : (v.status === 'Maintenance' ? 'bg-amber-600/90 text-white' : 'bg-black/55 text-white');
         badgeEl.innerHTML = `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-full ${v.status_badge.bg} ${v.status_badge.text} ${v.status_badge.border}">
-                <span class="w-1.5 h-1.5 rounded-full ${v.status_badge.dot}"></span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full backdrop-blur-md ${pillClass}">
                 <span>${v.status}</span>
             </span>
         `;
@@ -118,4 +169,3 @@ function closeDeleteVehicleModal() {
     const el = document.getElementById('modal-delete-vehicle');
     if (el) el.classList.add('hidden');
 }
-

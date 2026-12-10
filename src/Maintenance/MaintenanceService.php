@@ -2,6 +2,7 @@
 
 namespace App\Maintenance;
 
+use App\Vehicles\VehiclesService;
 use Exception;
 
 /**
@@ -25,7 +26,14 @@ class MaintenanceService {
         foreach ($logs as &$l) {
             $l['vehicle_name']      = trim(($l['vehicle_make'] ?? '') . ' ' . ($l['vehicle_model'] ?? '') . ' (' . ($l['vehicle_year'] ?? '') . ')');
             $l['formatted_mileage'] = number_format((int)($l['mileage'] ?? 0)) . ' km';
-            $l['service_date_fmt']  = !empty($l['service_date']) ? date('M d, Y', strtotime($l['service_date'])) : '-';
+            $startFmt = !empty($l['service_date']) ? date('m/d/Y', strtotime($l['service_date'])) : '-';
+            $endRaw   = !empty($l['service_end_date']) ? $l['service_end_date'] : ($l['service_date'] ?? '');
+            if ($endRaw !== '' && $endRaw !== ($l['service_date'] ?? '') && strtotime($endRaw) > strtotime((string)$l['service_date'])) {
+                $l['service_date_fmt'] = $startFmt . ' – ' . date('m/d/Y', strtotime($endRaw));
+            } else {
+                $l['service_date_fmt'] = $startFmt;
+            }
+            $l['vehicle_image'] = VehiclesService::resolveVehicleImage($l);
         }
 
         return $logs;
@@ -42,7 +50,8 @@ class MaintenanceService {
 
         $log['vehicle_name']      = trim(($log['vehicle_make'] ?? '') . ' ' . ($log['vehicle_model'] ?? '') . ' (' . ($log['vehicle_year'] ?? '') . ')');
         $log['formatted_mileage'] = number_format((int)($log['mileage'] ?? 0)) . ' km';
-        $log['service_date_fmt']  = !empty($log['service_date']) ? date('M d, Y', strtotime($log['service_date'])) : '-';
+        $log['service_date_fmt']  = !empty($log['service_date']) ? date('m/d/Y', strtotime($log['service_date'])) : '-';
+        $log['vehicle_image']     = VehiclesService::resolveVehicleImage($log);
 
         return $log;
     }
@@ -56,12 +65,18 @@ class MaintenanceService {
         $vehicleId = (int)$input['vehicle_id'];
         $mileage   = max(0, (int)$input['mileage']);
 
+        $endDate = !empty($input['service_end_date']) ? $input['service_end_date'] : $input['service_date'];
+        if (strtotime($endDate) < strtotime($input['service_date'])) {
+            throw new Exception("Maintenance completion/end date cannot be earlier than the service start date.");
+        }
+
         $data = [
-            'vehicle_id'   => $vehicleId,
-            'service_type' => trim($input['service_type']),
-            'service_date' => $input['service_date'],
-            'mileage'      => $mileage,
-            'notes'        => trim($input['notes'] ?? ''),
+            'vehicle_id'       => $vehicleId,
+            'service_type'     => trim($input['service_type']),
+            'service_date'     => $input['service_date'],
+            'service_end_date' => $endDate,
+            'mileage'          => $mileage,
+            'notes'            => trim($input['notes'] ?? ''),
         ];
 
         $id = $this->repository->create($data);
@@ -94,12 +109,18 @@ class MaintenanceService {
         $vehicleId = (int)$input['vehicle_id'];
         $mileage   = max(0, (int)$input['mileage']);
 
+        $endDate = !empty($input['service_end_date']) ? $input['service_end_date'] : $input['service_date'];
+        if (strtotime($endDate) < strtotime($input['service_date'])) {
+            throw new Exception("Maintenance completion/end date cannot be earlier than the service start date.");
+        }
+
         $data = [
-            'vehicle_id'   => $vehicleId,
-            'service_type' => trim($input['service_type']),
-            'service_date' => $input['service_date'],
-            'mileage'      => $mileage,
-            'notes'        => trim($input['notes'] ?? ''),
+            'vehicle_id'       => $vehicleId,
+            'service_type'     => trim($input['service_type']),
+            'service_date'     => $input['service_date'],
+            'service_end_date' => $endDate,
+            'mileage'          => $mileage,
+            'notes'            => trim($input['notes'] ?? ''),
         ];
 
         $updated = $this->repository->update($id, $data);

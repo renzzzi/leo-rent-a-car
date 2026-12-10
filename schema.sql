@@ -34,7 +34,9 @@ CREATE TABLE Vehicles (
     mileage INT NOT NULL DEFAULT 0,
     registration_expiry DATE NOT NULL,
     insurance_expiry DATE NOT NULL,
-    status ENUM('Available', 'Rented', 'Maintenance', 'Inactive') DEFAULT 'Available'
+    status ENUM('Available', 'Rented', 'Maintenance', 'Inactive') DEFAULT 'Available',
+    image_url VARCHAR(255) DEFAULT NULL,
+    suggested_rate_note TEXT DEFAULT NULL
 );
 
 CREATE TABLE Drivers (
@@ -72,6 +74,7 @@ CREATE TABLE Maintenance (
     vehicle_id INT NOT NULL,
     service_type VARCHAR(100) NOT NULL,
     service_date DATE NOT NULL,
+    service_end_date DATE DEFAULT NULL,
     mileage INT NOT NULL,
     notes TEXT,
     FOREIGN KEY (vehicle_id) REFERENCES Vehicles(vehicle_id) ON DELETE CASCADE
@@ -96,59 +99,14 @@ INSERT INTO Customers (first_name, last_name, phone_number, email, address, is_r
 ('Jessica', 'Lim', '09951239876', 'jessica.lim@gmail.com', '77 Ortigas Ave., Pasig City, Metro Manila', TRUE, FALSE, 'Airport transfer and city rentals.'),
 ('Robert', 'Chen', '09228884321', 'robert.chen@asia-tech.com', '50 Ayala Ave., Makati City, Metro Manila', FALSE, FALSE, 'Visiting consultant for provincial manufacturing inspection.');
 
-INSERT INTO Vehicles (make, model, year, license_plate, vin, type, seating_capacity, mileage, registration_expiry, insurance_expiry, status) VALUES
-('Toyota', 'Fortuner GR-S 2.8', 2024, 'NGA-8821', 'VIN-TOY-FT-2024-001', 'SUV', 7, 18500, '2027-05-15', '2027-05-15', 'Available'),
-('Toyota', 'HiAce Super Grandia', 2024, 'CAJ-5512', 'VIN-TOY-HA-2024-002', 'Van', 10, 24300, '2027-08-20', '2027-08-20', 'Rented'),
-('Toyota', 'Innova 2.8 V', 2023, 'NEE-3190', 'VIN-TOY-IN-2023-003', 'MPV', 7, 36200, '2026-12-10', '2026-12-10', 'Available'),
-('Toyota', 'Vios 1.5 G CVT', 2024, 'DAB-4491', 'VIN-TOY-VS-2024-004', 'Sedan', 5, 12400, '2027-03-30', '2027-03-30', 'Available'),
-('Ford', 'Everest Titanium+ 4x4', 2024, 'NCF-7104', 'VIN-FRD-EV-2024-005', 'SUV', 7, 15800, '2027-06-25', '2027-06-25', 'Available'),
-('Nissan', 'Urvan NV350 Commuter', 2023, 'TQI-9022', 'VIN-NIS-NV-2023-006', 'Van', 15, 41000, '2026-11-18', '2026-11-18', 'Available'),
-('Mitsubishi', 'Montero Sport GLS', 2023, 'WXZ-6711', 'VIN-MIT-MS-2023-007', 'SUV', 7, 29800, '2027-01-14', '2027-01-14', 'Maintenance');
-
-INSERT INTO Drivers (first_name, last_name, phone_number, license_number, license_expiry, status) VALUES
-('Juan', 'Dela Cruz', '09193334444', 'N01-15-889012', '2028-09-15', 'Available'),
-('Rodrigo', 'Tan', '09178889999', 'N02-18-654321', '2027-11-20', 'On Trip'),
-('Eduardo', 'Ramos', '09204445555', 'N03-20-112233', '2029-04-10', 'Available'),
-('Danilo', 'Bautista', '09227778888', 'N04-16-998877', '2027-02-28', 'On Leave');
-
-INSERT INTO Bookings (booking_reference, customer_id, vehicle_id, driver_id, destination, number_of_passengers, start_date, end_date, booking_amount, booking_status, created_by) VALUES
-('LR-202611-001', 1, 2, 2, 'Baguio City Heritage Tour', 8, '2026-11-08 07:00:00', '2026-11-12 18:00:00', 26000.00, 'Ongoing', 1),
-('LR-202611-002', 2, 1, 1, 'Tagaytay Ridge & Highlands Resort', 5, '2026-11-15 08:30:00', '2026-11-17 17:00:00', 11400.00, 'Confirmed', 1),
-('LR-202611-003', 3, 5, NULL, 'Subic Bay Freeport Business Summit', 4, '2026-11-20 06:00:00', '2026-11-22 20:00:00', 12900.00, 'Pending', 2),
-('LR-202611-004', 4, 3, 3, 'Batangas Calatagan Beach Getaway', 6, '2026-11-01 06:00:00', '2026-11-03 19:00:00', 8400.00, 'Completed', 1),
-('LR-202611-005', 5, 4, NULL, 'Metro Manila Corporate Site Visits', 2, '2026-11-05 09:00:00', '2026-11-06 18:00:00', 3600.00, 'Cancelled', 2);
-
-INSERT INTO Maintenance (vehicle_id, service_type, service_date, mileage, notes) VALUES
-(7, 'Brake Pad Replacement & Rotor Resurfacing', '2026-11-07', 29800, 'Front and rear brake pads replaced with genuine Mitsubishi parts.'),
-(2, 'Periodic 20,000 KM Maintenance & Oil Change', '2026-10-15', 20150, 'Fully synthetic engine oil, oil filter, and air filter replaced.');
-
-
-/* ==========================================================================
-   SEEDERS
-   Default credentials:
-   - owner / admin123
-   - manager / admin123
-   ========================================================================== */
-
-INSERT INTO Users (username, password_hash, role) VALUES
-('owner', '$2y$12$ugDKZ8Ij8OzG84X5ESjxpesBF1tqEuTZJJcUFw/K.ZD3a4yAGgKem', 'Owner'),
-('manager', '$2y$12$ugDKZ8Ij8OzG84X5ESjxpesBF1tqEuTZJJcUFw/K.ZD3a4yAGgKem', 'Manager');
-
-INSERT INTO Customers (first_name, last_name, phone_number, email, address, is_returning, is_vip, notes) VALUES
-('Carlos', 'Mendoza', '09171234567', 'carlos.mendoza@gmail.com', '142 Rizal St., Makati City, Metro Manila', TRUE, TRUE, 'Preferred vehicle: Toyota Fortuner. Prefers assigned staff driver.'),
-('Maria', 'Santos', '09189876543', 'maria.santos@yahoo.com', '88 Luna Ave., Quezon City, Metro Manila', TRUE, FALSE, 'Regular client for family weekend trips.'),
-('Alexander', 'Cruz', '09205551234', 'alexander.cruz@outlook.com', '24 Bonifacio High St., Taguig City, Metro Manila', FALSE, TRUE, 'Corporate executive account. Requires official receipts.'),
-('Jessica', 'Lim', '09951239876', 'jessica.lim@gmail.com', '77 Ortigas Ave., Pasig City, Metro Manila', TRUE, FALSE, 'Airport transfer and city rentals.'),
-('Robert', 'Chen', '09228884321', 'robert.chen@asia-tech.com', '50 Ayala Ave., Makati City, Metro Manila', FALSE, FALSE, 'Visiting consultant for provincial manufacturing inspection.');
-
-INSERT INTO Vehicles (make, model, year, license_plate, vin, type, seating_capacity, mileage, registration_expiry, insurance_expiry, status) VALUES
-('Toyota', 'Fortuner GR-S 2.8', 2024, 'NGA-8821', 'VIN-TOY-FT-2024-001', 'SUV', 7, 18500, '2027-05-15', '2027-05-15', 'Available'),
-('Toyota', 'HiAce Super Grandia', 2024, 'CAJ-5512', 'VIN-TOY-HA-2024-002', 'Van', 10, 24300, '2027-08-20', '2027-08-20', 'Rented'),
-('Toyota', 'Innova 2.8 V', 2023, 'NEE-3190', 'VIN-TOY-IN-2023-003', 'MPV', 7, 36200, '2026-12-10', '2026-12-10', 'Available'),
-('Toyota', 'Vios 1.5 G CVT', 2024, 'DAB-4491', 'VIN-TOY-VS-2024-004', 'Sedan', 5, 12400, '2027-03-30', '2027-03-30', 'Available'),
-('Ford', 'Everest Titanium+ 4x4', 2024, 'NCF-7104', 'VIN-FRD-EV-2024-005', 'SUV', 7, 15800, '2027-06-25', '2027-06-25', 'Available'),
-('Nissan', 'Urvan NV350 Commuter', 2023, 'TQI-9022', 'VIN-NIS-NV-2023-006', 'Van', 15, 41000, '2026-11-18', '2026-11-18', 'Available'),
-('Mitsubishi', 'Montero Sport GLS', 2023, 'WXZ-6711', 'VIN-MIT-MS-2023-007', 'SUV', 7, 29800, '2027-01-14', '2027-01-14', 'Maintenance');
+INSERT INTO Vehicles (make, model, year, license_plate, vin, type, seating_capacity, mileage, registration_expiry, insurance_expiry, status, image_url, suggested_rate_note) VALUES
+('Toyota', 'Fortuner GR-S 2.8', 2024, 'NGA-8821', 'VIN-TOY-FT-2024-001', 'SUV', 7, 18500, '2027-05-15', '2027-05-15', 'Available', 'assets/images/cars/fortuner.jpg', '₱3,800/day self-drive • ₱4,500/day with driver'),
+('Toyota', 'HiAce Super Grandia', 2024, 'CAJ-5512', 'VIN-TOY-HA-2024-002', 'Van', 10, 24300, '2027-08-20', '2027-08-20', 'Rented', 'assets/images/cars/hiace.jpg', '₱4,500/day city • ₱5,500/day provincial tour'),
+('Toyota', 'Innova 2.8 V', 2023, 'NEE-3190', 'VIN-TOY-IN-2023-003', 'MPV', 7, 36200, '2026-12-10', '2026-12-10', 'Available', 'assets/images/cars/innova.jpg', '₱2,800/day self-drive • ₱3,500/day with driver'),
+('Toyota', 'Vios 1.5 G CVT', 2024, 'DAB-4491', 'VIN-TOY-VS-2024-004', 'Sedan', 5, 12400, '2027-03-30', '2027-03-30', 'Available', 'assets/images/cars/vios.jpg', '₱1,800/day self-drive • ₱2,300/day out-of-town'),
+('Ford', 'Everest Titanium+ 4x4', 2024, 'NCF-7104', 'VIN-FRD-EV-2024-005', 'SUV', 7, 15800, '2027-06-25', '2027-06-25', 'Available', 'assets/images/cars/everest.jpg', '₱4,000/day self-drive • ₱4,800/day 4x4 provincial'),
+('Nissan', 'Urvan NV350 Commuter', 2023, 'TQI-9022', 'VIN-NIS-NV-2023-006', 'Van', 15, 41000, '2026-11-18', '2026-11-18', 'Available', 'assets/images/cars/urvan.jpg', '₱4,000/day charter • ₱5,000/day provincial'),
+('Mitsubishi', 'Montero Sport GLS', 2023, 'WXZ-6711', 'VIN-MIT-MS-2023-007', 'SUV', 7, 29800, '2027-01-14', '2027-01-14', 'Maintenance', 'assets/images/cars/montero.jpg', '₱3,500/day self-drive • ₱4,200/day with driver');
 
 INSERT INTO Drivers (first_name, last_name, phone_number, license_number, license_expiry, status) VALUES
 ('Juan', 'Dela Cruz', '09193334444', 'N01-15-889012', '2028-09-15', 'Available'),

@@ -49,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
 $selectedFilter = $_GET['filter'] ?? 'all';
 $searchTerm     = trim($_GET['search'] ?? '');
+$currentPage    = max(1, (int)($_GET['page'] ?? 1));
 
 $filterParams = [
     'filter' => $selectedFilter,
@@ -61,212 +62,127 @@ $stats = [
     'returning_count'         => 0,
     'currently_renting_count' => 0,
 ];
-$customers = [];
+$allCustomers = [];
 
 try {
-    $stats     = $customersService->getStats();
-    $customers = $customersService->getCustomers($filterParams);
+    $stats        = $customersService->getStats();
+    $allCustomers = $customersService->getCustomers($filterParams);
 } catch (\Throwable $e) {
     $flashError = 'Database error: ' . $e->getMessage();
 }
+
+$perPage       = 10;
+$totalFiltered = count($allCustomers);
+$totalPages    = max(1, (int)ceil($totalFiltered / $perPage));
+if ($currentPage > $totalPages) $currentPage = $totalPages;
+$offset    = ($currentPage - 1) * $perPage;
+$customers = array_slice($allCustomers, $offset, $perPage);
+$showFrom  = $totalFiltered > 0 ? $offset + 1 : 0;
+$showTo    = min($offset + $perPage, $totalFiltered);
+
+$buildCustUrl = function (array $overrides = []) use ($selectedFilter, $searchTerm, $currentPage): string {
+    $params = array_merge([
+        'view'   => 'customers',
+        'filter' => $selectedFilter,
+        'search' => $searchTerm,
+        'page'   => $currentPage,
+    ], $overrides);
+    foreach (['filter' => 'all', 'search' => '', 'page' => 1] as $k => $def) {
+        if ($params[$k] === $def || $params[$k] === '') unset($params[$k]);
+    }
+    return 'index.php?' . http_build_query($params);
+};
 ?>
 
-<!-- Main Container -->
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-
-    <!-- Page Title & Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-            <div class="flex items-center gap-2">
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Customer Directory</h1>
-                <span class="px-2.5 py-0.5 text-xs font-semibold bg-red-50 text-red-600 border border-red-200/80 rounded-full">
-                    <?= count($customers) ?> Clients
-                </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1 font-medium">
-                Client contact registry, VIP tags, loyalty tracking, and booking history.
-            </p>
-        </div>
-
-        <div>
-            <button
-                type="button"
-                onclick="openCreateCustomerModal()"
-                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 active:bg-red-800 rounded-lg shadow-xs transition-colors"
-            >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                </svg>
-                <span>Register Customer</span>
-            </button>
-        </div>
-    </div>
+<div class="space-y-5">
 
     <!-- Alert Notifications -->
     <?php if ($flashSuccess !== ''): ?>
-    <div class="flex items-center justify-between p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-xl">
+    <div class="flex items-center justify-between p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-2xl shadow-2xs">
         <div class="flex items-center gap-2">
-            <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span><?= htmlspecialchars($flashSuccess) ?></span>
         </div>
-        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800">&times;</button>
+        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 text-base leading-none">&times;</button>
     </div>
     <?php endif; ?>
 
     <?php if ($flashError !== ''): ?>
-    <div class="flex items-center justify-between p-3.5 bg-red-50 border border-red-200 text-red-800 text-xs font-semibold rounded-xl">
+    <div class="flex items-center justify-between p-3.5 bg-red-50 border border-red-200 text-red-800 text-xs font-semibold rounded-2xl shadow-2xs">
         <div class="flex items-center gap-2">
-            <svg class="w-4 h-4 text-red-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span><?= htmlspecialchars($flashError) ?></span>
         </div>
-        <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800">&times;</button>
+        <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800 text-base leading-none">&times;</button>
     </div>
     <?php endif; ?>
 
-    <!-- KPI Summary Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div class="bg-white p-4 border border-slate-200 rounded-xl shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Registered Clients</span>
-                <span class="p-1.5 bg-slate-100 rounded-lg text-slate-600">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                </span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-black text-slate-900"><?= $stats['total_customers'] ?></span>
-                <span class="text-[10px] text-slate-400 font-medium">accounts</span>
-            </div>
-        </div>
-
-        <div class="bg-white p-4 border border-amber-200 bg-amber-50/20 rounded-xl shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-amber-800 uppercase tracking-wider">VIP Priority Accounts</span>
-                <span class="p-1.5 bg-amber-100 rounded-lg text-amber-800">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                    </svg>
-                </span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-black text-amber-800"><?= $stats['vip_count'] ?></span>
-                <span class="text-[10px] text-amber-600 font-semibold">executive status</span>
-            </div>
-        </div>
-
-        <div class="bg-white p-4 border border-blue-200 bg-blue-50/20 rounded-xl shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-blue-700 uppercase tracking-wider">Returning Clients</span>
-                <span class="p-1.5 bg-blue-100 rounded-lg text-blue-700">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                </span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-black text-blue-700"><?= $stats['returning_count'] ?></span>
-                <span class="text-[10px] text-blue-600 font-semibold">repeat renters</span>
-            </div>
-        </div>
-
-        <div class="bg-white p-4 border border-emerald-200 bg-emerald-50/20 rounded-xl shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Currently Renting</span>
-                <span class="p-1.5 bg-emerald-100 rounded-lg text-emerald-700">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                </span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-black text-emerald-700"><?= $stats['currently_renting_count'] ?></span>
-                <span class="text-[10px] text-emerald-600 font-semibold">active trips</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Toolbar -->
-    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
-        <form method="GET" action="index.php" class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <input type="hidden" name="view" value="customers">
-
-            <div class="relative flex-1 max-w-md">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                </div>
-                <input
-                    type="text"
-                    name="search"
-                    value="<?= htmlspecialchars($searchTerm) ?>"
-                    placeholder="Search Customer Name, Phone, Email, Address..."
-                    class="w-full pl-9 pr-3.5 py-2 text-xs font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-colors"
-                >
-            </div>
-
-            <div class="flex items-center gap-2">
-                <button
-                    type="submit"
-                    class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-xs"
-                >
-                    Search
-                </button>
-
-                <?php if ($searchTerm !== '' || $selectedFilter !== 'all'): ?>
-                <a
-                    href="index.php?view=customers"
-                    class="px-2.5 py-2 text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
-                >
-                    Reset
-                </a>
-                <?php endif; ?>
-            </div>
-        </form>
-
-        <!-- Filter Pills -->
-        <div class="flex items-center gap-1.5 pt-3 border-t border-slate-100 overflow-x-auto">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-2">Filter:</span>
+    <!-- Filter Pills & Summary Metrics Row (Sticky) -->
+    <div class="sticky-filter-bar flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
             <?php
             $custTabs = [
-                'all'       => 'All Clients (' . $stats['total_customers'] . ')',
-                'vip'       => '⭐ VIP Only (' . $stats['vip_count'] . ')',
-                'returning' => 'Returning (' . $stats['returning_count'] . ')',
+                'all'       => 'All',
+                'vip'       => 'VIP Clients',
+                'returning' => 'Returning',
             ];
             foreach ($custTabs as $cVal => $cLabel):
                 $isActive = ($selectedFilter === $cVal);
             ?>
             <a
-                href="index.php?view=customers&filter=<?= urlencode($cVal) ?><?= $searchTerm !== '' ? '&search=' . urlencode($searchTerm) : '' ?>"
-                class="px-3 py-1 text-xs font-semibold whitespace-nowrap rounded-lg transition-colors <?= $isActive ? 'bg-slate-800 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-600' ?>"
+                href="<?= htmlspecialchars($buildCustUrl(['filter' => $cVal, 'page' => 1])) ?>"
+                class="px-4 py-2 text-xs rounded-xl transition-all <?= $isActive
+                    ? 'bg-red-50 text-red-600 border border-red-300 font-semibold shadow-2xs'
+                    : 'bg-white text-slate-700 border border-slate-200/80 hover:border-slate-300 font-medium shadow-2xs' ?>"
             >
-                <?= $cLabel ?>
+                <?= htmlspecialchars($cLabel) ?>
             </a>
             <?php endforeach; ?>
+
+            <?php if ($searchTerm !== '' || $selectedFilter !== 'all'): ?>
+            <a
+                href="index.php?view=customers"
+                class="px-3 py-2 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl transition-colors"
+            >
+                Reset
+            </a>
+            <?php endif; ?>
+        </div>
+
+        <!-- Compact Summary Chips -->
+        <div class="flex items-center gap-2 flex-wrap text-[11px]">
+            <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 text-slate-600 font-medium shadow-2xs">
+                Total: <strong class="text-slate-900"><?= (int)$stats['total_customers'] ?></strong>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 text-amber-700 font-medium shadow-2xs">
+                VIP: <strong><?= (int)$stats['vip_count'] ?></strong>
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 text-red-600 font-medium shadow-2xs">
+                Active Renters: <strong><?= (int)$stats['currently_renting_count'] ?></strong>
+            </span>
         </div>
     </div>
 
     <!-- Customers Data Table Card -->
-    <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+    <div class="bg-white border border-slate-200/70 rounded-2xl shadow-2xs overflow-hidden">
         <?php if (empty($customers)): ?>
         <div class="py-16 text-center">
-            <div class="w-12 h-12 mx-auto rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mb-3">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center mb-3">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
             </div>
-            <h3 class="text-sm font-bold text-slate-800">No Customers Found</h3>
+            <h3 class="text-sm font-bold text-slate-900">No Customers Found</h3>
             <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
                 No customer profiles match your search criteria.
             </p>
             <div class="mt-4">
-                <button type="button" onclick="openCreateCustomerModal()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
-                    Register New Customer
+                <button type="button" onclick="openCreateCustomerModal()" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors cursor-pointer">
+                    + Add Customer
                 </button>
             </div>
         </div>
@@ -275,105 +191,109 @@ try {
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-50/80 border-b border-slate-200 text-slate-600">
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Client Name &amp; Badges</th>
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Phone Number</th>
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Email Address</th>
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Address</th>
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Bookings &amp; Spend</th>
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider">Registered</th>
-                        <th class="py-3 px-4 font-bold text-[11px] uppercase tracking-wider text-right">Actions</th>
+                    <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-500">
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider">Client Name &amp; Tier</th>
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider">Phone Number</th>
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider">Email Address</th>
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider">Address</th>
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider">Bookings &amp; Spend</th>
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider">Registered</th>
+                        <th class="py-3.5 px-4 font-bold text-[11px] uppercase tracking-wider text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
-                    <?php foreach ($customers as $c): ?>
+                    <?php foreach ($customers as $c):
+                        $initials = strtoupper(substr($c['first_name'] ?? 'C', 0, 1) . substr($c['last_name'] ?? 'L', 0, 1));
+                    ?>
                     <tr class="hover:bg-slate-50/80 transition-colors">
 
                         <!-- Name & Badges -->
-                        <td class="py-3 px-4">
-                            <div class="font-bold text-slate-900 flex items-center gap-1.5">
-                                <span><?= htmlspecialchars($c['full_name']) ?></span>
-                                <?php if (!empty($c['is_vip'])): ?>
-                                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 rounded-md">VIP</span>
-                                <?php endif; ?>
-                                <?php if (!empty($c['is_returning'])): ?>
-                                    <span class="px-2 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 rounded-md">Returning</span>
-                                <?php endif; ?>
-                            </div>
-                            <?php if (!empty($c['notes'])): ?>
-                                <div class="text-[11px] text-slate-400 italic max-w-xs truncate mt-0.5" title="<?= htmlspecialchars($c['notes']) ?>">
-                                    "<?= htmlspecialchars($c['notes']) ?>"
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 border border-red-100 font-bold text-xs flex items-center justify-center shrink-0">
+                                    <?= htmlspecialchars($initials) ?>
                                 </div>
-                            <?php endif; ?>
+                                <div>
+                                    <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                                        <span><?= htmlspecialchars($c['full_name']) ?></span>
+                                        <?php if (!empty($c['is_vip'])): ?>
+                                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 rounded-md">VIP</span>
+                                        <?php endif; ?>
+                                        <?php if (!empty($c['is_returning'])): ?>
+                                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-md">Returning</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php if (!empty($c['notes'])): ?>
+                                        <div class="text-[11px] text-slate-400 max-w-xs truncate mt-0.5" title="<?= htmlspecialchars($c['notes']) ?>">
+                                            <?= htmlspecialchars($c['notes']) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </td>
 
                         <!-- Phone -->
-                        <td class="py-3 px-4 whitespace-nowrap">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
                             <span class="font-mono font-semibold text-slate-800">
                                 <?= htmlspecialchars($c['phone_number']) ?>
                             </span>
                         </td>
 
                         <!-- Email -->
-                        <td class="py-3 px-4">
+                        <td class="py-3.5 px-4">
                             <span class="text-slate-600">
                                 <?= !empty($c['email']) ? htmlspecialchars($c['email']) : '<span class="text-slate-400 italic">None</span>' ?>
                             </span>
                         </td>
 
                         <!-- Address -->
-                        <td class="py-3 px-4">
-                            <div class="max-w-[200px] truncate text-slate-700" title="<?= htmlspecialchars($c['address'] ?? '') ?>">
+                        <td class="py-3.5 px-4">
+                            <div class="max-w-[200px] truncate text-slate-600" title="<?= htmlspecialchars($c['address'] ?? '') ?>">
                                 <?= !empty($c['address']) ? htmlspecialchars($c['address']) : '<span class="text-slate-400 italic">-</span>' ?>
                             </div>
                         </td>
 
                         <!-- Bookings & Spend -->
-                        <td class="py-3 px-4 whitespace-nowrap">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
                             <span class="font-bold text-slate-900"><?= (int)$c['total_bookings_count'] ?></span>
-                            <span class="text-slate-500">trips &bull;</span>
+                            <span class="text-slate-400">trips &bull;</span>
                             <span class="font-bold text-red-600"><?= htmlspecialchars($c['formatted_spent']) ?></span>
                         </td>
 
                         <!-- Registered Date -->
-                        <td class="py-3 px-4 whitespace-nowrap text-slate-500">
+                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-500">
                             <?= htmlspecialchars($c['registered_date_fmt']) ?>
                         </td>
 
                         <!-- Actions -->
-                        <td class="py-3 px-4 whitespace-nowrap text-right">
+                        <td class="py-3.5 px-4 whitespace-nowrap text-right">
                             <div class="inline-flex items-center gap-1">
-                                <!-- View Customer Profile -->
                                 <button
                                     type="button"
                                     onclick="viewCustomerDetails(<?= htmlspecialchars(json_encode($c), ENT_QUOTES, 'UTF-8') ?>)"
                                     title="View Customer Profile"
-                                    class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 border border-transparent hover:border-slate-200 rounded-lg transition-colors"
+                                    class="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
-
-                                <!-- Edit Customer -->
                                 <button
                                     type="button"
                                     onclick="openEditCustomerModal(<?= htmlspecialchars(json_encode($c), ENT_QUOTES, 'UTF-8') ?>)"
                                     title="Edit Profile"
-                                    class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 rounded-lg transition-colors"
+                                    class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                     </svg>
                                 </button>
-
-                                <!-- Delete Customer -->
                                 <button
                                     type="button"
                                     onclick="openDeleteCustomerModal(<?= $c['customer_id'] ?>, '<?= htmlspecialchars($c['full_name']) ?>')"
                                     title="Delete Customer"
-                                    class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 rounded-lg transition-colors"
+                                    class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -389,6 +309,25 @@ try {
         </div>
         <?php endif; ?>
     </div>
+
+    <?php if ($totalFiltered > 0): ?>
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+        <div class="text-xs font-medium text-slate-600">
+            Showing <strong class="text-slate-900"><?= $showFrom ?> - <?= $showTo ?></strong> of <strong class="text-slate-900"><?= $totalFiltered ?></strong> customers
+        </div>
+        <div class="flex items-center gap-1.5">
+            <a href="<?= $currentPage > 1 ? htmlspecialchars($buildCustUrl(['page' => $currentPage - 1])) : 'javascript:void(0)' ?>" class="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-xs <?= $currentPage > 1 ? 'text-slate-600 hover:border-slate-300' : 'text-slate-300 pointer-events-none' ?>">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+            </a>
+            <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+                <a href="<?= htmlspecialchars($buildCustUrl(['page' => $p])) ?>" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold <?= $p === $currentPage ? 'bg-red-600 text-white shadow-xs' : 'bg-white border border-slate-200/80 text-slate-700 hover:border-slate-300' ?>"><?= $p ?></a>
+            <?php endfor; ?>
+            <a href="<?= $currentPage < $totalPages ? htmlspecialchars($buildCustUrl(['page' => $currentPage + 1])) : 'javascript:void(0)' ?>" class="w-8 h-8 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-xs <?= $currentPage < $totalPages ? 'text-slate-600 hover:border-slate-300' : 'text-slate-300 pointer-events-none' ?>">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
 
 </div>
 
@@ -483,7 +422,7 @@ try {
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                 </div>
-                <div>
+                <div class="py-4">
                     <h3 class="text-sm font-bold text-slate-900">Edit Customer Profile</h3>
                     <p class="text-xs text-slate-500">Update client contact info and status</p>
                 </div>

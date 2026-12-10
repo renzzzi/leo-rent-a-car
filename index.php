@@ -70,16 +70,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full bg-[#F4F5F7]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Leo Rent-A-Car | Login</title>
+    <title>Leo Rent-A-Car | Operations Sign In</title>
 
-    <!-- Google Font: Inter -->
+    <!-- Google Font: Inter (Preserved) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <link rel="stylesheet" href="public/assets/css/tailwind.min.css">
@@ -106,138 +106,235 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </script>
 
     <style>
-        body, * { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-
-        /* Subtle animated background gradient */
-        .bg-gradient-animate {
-            background: linear-gradient(135deg, #f8fafc 0%, #fff1f1 50%, #f8fafc 100%);
-            background-size: 200% 200%;
-            animation: gradientShift 8s ease infinite;
+        body, * {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
-        @keyframes gradientShift {
-            0%   { background-position: 0% 50%;   }
-            50%  { background-position: 100% 50%; }
-            100% { background-position: 0% 50%;   }
+        @keyframes cardEntrance {
+            0% { opacity: 0; transform: translateY(12px); }
+            100% { opacity: 1; transform: translateY(0); }
         }
-
-        /* Password visibility toggle */
-        .toggle-pw { cursor: pointer; }
+        .login-shell-enter {
+            animation: cardEntrance 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
     </style>
 </head>
-<body class="bg-gradient-animate min-h-screen flex flex-col items-center justify-center px-4 antialiased selection:bg-red-600 selection:text-white">
+<body class="min-h-screen bg-[#F4F5F7] flex items-center justify-center p-4 sm:p-6 lg:p-8 text-slate-800 selection:bg-red-600 selection:text-white">
 
-    <!-- Card Container -->
-    <div class="w-full max-w-sm">
+    <!-- Modern Split Dashboard Showcase Login Container -->
+    <div class="login-shell-enter w-full max-w-5xl bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
 
-        <!-- Brand Header -->
-        <div class="flex flex-col items-center mb-8 text-center">
-            <div class="w-20 h-20 rounded-[6px] overflow-hidden border-2 border-red-600 bg-white shadow-sm flex items-center justify-center p-1 mb-4">
-                <img src="public/assets/images/Leo-rent-a-car.jpg" alt="Leo Rent-A-Car Logo" class="w-full h-full object-cover rounded-[4px]" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-black text-red-600 text-2xl\'>LEO</span>';">
-            </div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
-                LEO <span class="text-red-600">RENT-A-CAR</span>
-            </h1>
-            <p class="text-xs text-slate-500 mt-1 font-medium">Management Portal &bull; Admin &amp; Manager Access</p>
-        </div>
-
-        <!-- Login Card -->
-        <div class="bg-white rounded-[6px] border border-slate-200 shadow-sm p-8">
-
-            <h2 class="text-base font-bold text-slate-900 mb-1">Sign In</h2>
-            <p class="text-xs text-slate-500 mb-6">Enter your credentials to access the operations system.</p>
-
-            <?php if ($error !== ''): ?>
-            <div class="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-4 py-3 rounded-[4px] mb-5">
-                <svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <span><?= htmlspecialchars($error) ?></span>
-            </div>
-            <?php endif; ?>
-
-            <form method="POST" action="" novalidate class="space-y-5">
-
-                <!-- Username -->
-                <div>
-                    <label for="username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"
-                        autocomplete="username"
-                        required
-                        placeholder="Enter your username"
-                        class="w-full px-3.5 py-2.5 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-[4px]
-                               placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent
-                               transition-all"
-                    >
-                </div>
-
-                <!-- Password -->
-                <div>
-                    <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
-                    <div class="relative">
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            autocomplete="current-password"
-                            required
-                            placeholder="Enter your password"
-                            class="w-full px-3.5 py-2.5 pr-11 text-sm text-slate-900 bg-slate-50 border border-slate-300 rounded-[4px]
-                                   placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent
-                                   transition-all"
+        <!-- Left Column: Sign In Form -->
+        <div class="lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between bg-white">
+            <div>
+                <!-- Brand Identity Header (Original Leo-rent-a-car.jpg Logo) -->
+                <div class="flex items-center gap-3.5 pb-6 border-b border-slate-100">
+                    <div class="w-14 h-14 rounded-2xl border border-red-200/90 bg-white p-1 flex items-center justify-center shadow-xs overflow-hidden shrink-0">
+                        <img
+                            src="public/assets/images/Leo-rent-a-car.jpg"
+                            alt="Leo Rent-A-Car Logo"
+                            class="w-full h-full object-contain rounded-xl"
+                            onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-black text-red-600 text-lg\'>LEO</span>';"
                         >
-                        <!-- Toggle visibility -->
-                        <button
-                            type="button"
-                            class="toggle-pw absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-red-600 transition-colors"
-                            onclick="togglePassword()"
-                            tabindex="-1"
-                            aria-label="Toggle password visibility"
-                        >
-                            <svg id="eye-open" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                            </svg>
-                            <svg id="eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7
-                                         a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878
-                                         l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59
-                                         m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0
-                                         01-4.132 5.411m0 0L21 21"/>
-                            </svg>
-                        </button>
+                    </div>
+                    <div>
+                        <div class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+                            Leo <span class="text-red-600">Rent-A-Car</span>
+                        </div>
+                        <div class="text-xs font-medium text-slate-400 mt-0.5">
+                            Zamboanga City Operations Portal
+                        </div>
                     </div>
                 </div>
 
-                <!-- Submit -->
-                <button
-                    type="submit"
-                    class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800
-                           text-white text-sm font-bold py-2.5 rounded-[4px] shadow-sm transition-all
-                           focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                    </svg>
-                    Sign In to Operations System
-                </button>
+                <!-- Welcome Heading -->
+                <div class="mt-7 mb-6">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-600 border border-red-100 mb-3">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+                        Admin &amp; Manager Access
+                    </span>
+                    <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Welcome Back</h1>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Sign in to manage fleet listings, check live vehicle availability, and dispatch reservations.
+                    </p>
+                </div>
 
-            </form>
+                <!-- Error Alert -->
+                <?php if ($error !== ''): ?>
+                <div class="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-3 rounded-2xl mb-5">
+                    <svg class="w-4 h-4 mt-0.5 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span><?= htmlspecialchars($error) ?></span>
+                </div>
+                <?php endif; ?>
+
+                <!-- Login Form -->
+                <form method="POST" action="" novalidate class="space-y-4">
+                    <div>
+                        <label for="username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                            </span>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"
+                                autocomplete="username"
+                                required
+                                placeholder="Enter operator username"
+                                class="w-full pl-10 pr-3.5 py-2.5 text-xs font-medium text-slate-900 bg-slate-50/90 border border-slate-200 rounded-xl placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                            </span>
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                autocomplete="current-password"
+                                required
+                                placeholder="Enter your password"
+                                class="w-full pl-10 pr-11 py-2.5 text-xs font-medium text-slate-900 bg-slate-50/90 border border-slate-200 rounded-xl placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all"
+                            >
+                            <button
+                                type="button"
+                                class="cursor-pointer absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-red-600 transition-colors"
+                                onclick="togglePassword()"
+                                tabindex="-1"
+                                aria-label="Toggle password visibility"
+                            >
+                                <svg id="eye-open" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                <svg id="eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button
+                            type="submit"
+                            class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-bold py-3 px-4 rounded-xl shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                        >
+                            <span>Sign In to Operations Dashboard</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer Note -->
+            <div class="pt-8 mt-6 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>&copy; <?= date('Y') ?> <strong class="text-slate-600">Leo Rent-A-Car</strong></span>
+                <span>Authorized Personnel Only</span>
+            </div>
         </div>
 
-        <!-- Footer note -->
-        <p class="text-center text-xs text-slate-400 mt-6">
-            &copy; <?= date('Y') ?> <strong class="text-slate-600">Leo Rent-A-Car</strong>.
-            Confidential &bull; Authorized Personnel Only.
-        </p>
+        <!-- Right Column: Visual Fleet Dashboard Preview (Matches Main UI Cards & Red Branding) -->
+        <div class="hidden lg:flex lg:col-span-7 bg-[#F6F7F9] p-7 border-l border-slate-100 flex-col justify-between">
+            <!-- Top Preview Pill Bar -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="px-3.5 py-1.5 text-xs font-semibold bg-red-50 text-red-600 border border-red-200 rounded-xl">All Fleet</span>
+                    <span class="px-3.5 py-1.5 text-xs font-medium bg-white text-slate-600 border border-slate-200/80 rounded-xl">Available</span>
+                    <span class="px-3.5 py-1.5 text-xs font-medium bg-white text-slate-600 border border-slate-200/80 rounded-xl">Schedule Guard</span>
+                </div>
+                <span class="px-3 py-1.5 text-[11px] font-semibold bg-white text-slate-700 border border-slate-200/80 rounded-xl shadow-2xs">
+                    Live Fleet Sync
+                </span>
+            </div>
+
+            <!-- Featured Fleet Showcase Cards Grid -->
+            <div class="grid grid-cols-2 gap-4 my-5">
+                <!-- Showcase Card 1 -->
+                <div class="bg-white rounded-2xl p-3 border border-slate-200/70 shadow-sm flex flex-col">
+                    <div class="relative h-40 w-full rounded-xl overflow-hidden bg-slate-100">
+                        <img src="public/assets/images/cars/fortuner.jpg" alt="Toyota Fortuner GR-S" class="w-full h-full object-cover">
+                        <span class="w-7 h-7 rounded-full bg-black/30 backdrop-blur-xs text-white flex items-center justify-center absolute top-2.5 right-2.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H8M17 7V16" /></svg>
+                        </span>
+                        <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black/50 text-white backdrop-blur-md">
+                            Available
+                        </span>
+                    </div>
+                    <div class="pt-3 px-1">
+                        <div class="text-xs font-bold text-slate-900">Toyota Fortuner GR-S 2.8</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Zamboanga Fleet &bull; 2024 Model</div>
+                        <div class="grid grid-cols-3 gap-1.5 my-2.5">
+                            <div class="bg-slate-100 text-slate-600 text-[10px] font-medium py-1 px-1.5 rounded-lg text-center">7 Seats</div>
+                            <div class="bg-slate-100 text-slate-600 text-[10px] font-medium py-1 px-1.5 rounded-lg text-center">18,500 km</div>
+                            <div class="bg-slate-100 text-slate-600 text-[10px] font-medium py-1 px-1.5 rounded-lg text-center">4x4 SUV</div>
+                        </div>
+                        <div class="flex items-center justify-between pt-0.5">
+                            <span class="text-sm font-extrabold text-slate-900 font-mono">NGA-8821</span>
+                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-red-50 text-red-600 rounded-lg">₱3,800/day</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Showcase Card 2 -->
+                <div class="bg-white rounded-2xl p-3 border border-slate-200/70 shadow-sm flex flex-col">
+                    <div class="relative h-40 w-full rounded-xl overflow-hidden bg-slate-100">
+                        <img src="public/assets/images/cars/hiace.jpg" alt="Toyota HiAce Super Grandia" class="w-full h-full object-cover">
+                        <span class="w-7 h-7 rounded-full bg-black/30 backdrop-blur-xs text-white flex items-center justify-center absolute top-2.5 right-2.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H8M17 7V16" /></svg>
+                        </span>
+                        <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-600/85 text-white backdrop-blur-md">
+                            Rented
+                        </span>
+                    </div>
+                    <div class="pt-3 px-1">
+                        <div class="text-xs font-bold text-slate-900">Toyota HiAce Super Grandia</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Executive Charter &bull; 2024 Model</div>
+                        <div class="grid grid-cols-3 gap-1.5 my-2.5">
+                            <div class="bg-slate-100 text-slate-600 text-[10px] font-medium py-1 px-1.5 rounded-lg text-center">10 Seats</div>
+                            <div class="bg-slate-100 text-slate-600 text-[10px] font-medium py-1 px-1.5 rounded-lg text-center">24,300 km</div>
+                            <div class="bg-slate-100 text-slate-600 text-[10px] font-medium py-1 px-1.5 rounded-lg text-center">Luxury Van</div>
+                        </div>
+                        <div class="flex items-center justify-between pt-0.5">
+                            <span class="text-sm font-extrabold text-slate-900 font-mono">CAJ-5512</span>
+                            <span class="px-2 py-0.5 text-[10px] font-semibold bg-red-50 text-red-600 rounded-lg">₱4,500/day</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Feature Highlights Banner -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-2xs flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 border border-red-100 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-900">Smart Schedule Conflict Protection</div>
+                        <div class="text-[11px] text-slate-500">Automatically checks rental &amp; maintenance schedules and computes next available dates.</div>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full shrink-0">
+                    Active
+                </span>
+            </div>
+        </div>
 
     </div>
 
@@ -252,9 +349,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             eyeClosed.classList.toggle('hidden', !isPassword);
         }
 
-        // Auto-focus username field
         document.getElementById('username').focus();
     </script>
 
 </body>
 </html>
+<?php
+if (ob_get_level() > 0) {
+    ob_end_flush();
+}
+?>

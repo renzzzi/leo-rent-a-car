@@ -50,6 +50,8 @@ class BookingsRepository {
                 v.type AS vehicle_type,
                 v.seating_capacity AS vehicle_seating_capacity,
                 v.status AS vehicle_status,
+                v.image_url AS vehicle_image_url,
+                v.suggested_rate_note AS vehicle_rate_note,
                 d.first_name AS driver_first_name,
                 d.last_name  AS driver_last_name,
                 d.phone_number AS driver_phone,
@@ -103,8 +105,15 @@ class BookingsRepository {
             $params['date_to'] = $filters['date_to'];
         }
 
-        // Order by start_date descending
-        $sql .= " ORDER BY b.start_date DESC, b.booking_id DESC";
+        // Order bookings dynamically
+        $sortSql = match ($filters['sort'] ?? 'date_desc') {
+            'date_asc'    => "b.start_date ASC, b.booking_id ASC",
+            'amount_desc' => "b.booking_amount DESC, b.start_date DESC",
+            'amount_asc'  => "b.booking_amount ASC, b.start_date DESC",
+            'newest'      => "b.booking_id DESC",
+            default       => "b.start_date DESC, b.booking_id DESC",
+        };
+        $sql .= " ORDER BY {$sortSql}";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -147,6 +156,8 @@ class BookingsRepository {
                 v.type AS vehicle_type,
                 v.seating_capacity AS vehicle_seating_capacity,
                 v.status AS vehicle_status,
+                v.image_url AS vehicle_image_url,
+                v.suggested_rate_note AS vehicle_rate_note,
                 d.first_name AS driver_first_name,
                 d.last_name  AS driver_last_name,
                 d.phone_number AS driver_phone,
@@ -323,7 +334,7 @@ class BookingsRepository {
      * Retrieve vehicles. Optionally only available or include a specific ID.
      */
     public function getVehicles(bool $onlyAvailable = false, ?int $includeVehicleId = null): array {
-        $sql = "SELECT vehicle_id, make, model, year, license_plate, type, seating_capacity, mileage, status FROM Vehicles";
+        $sql = "SELECT vehicle_id, make, model, year, license_plate, type, seating_capacity, mileage, status, image_url, suggested_rate_note FROM Vehicles";
         $conditions = [];
         $params = [];
 
@@ -355,6 +366,64 @@ class BookingsRepository {
         $stmt->execute([$vehicleId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
+    }
+
+    /**
+     * Retrieve active/upcoming booking schedules for conflict checking and schedule display.
+     */
+    public function getActiveVehicleBookingSchedules(?int $vehicleId = null): array {
+        $sql = "
+            SELECT
+                b.booking_id,
+                b.vehicle_id,
+                b.booking_reference,
+                b.destination,
+                b.start_date,
+                b.end_date,
+                b.booking_status,
+                c.first_name AS customer_first_name,
+                c.last_name AS customer_last_name
+            FROM Bookings b
+            INNER JOIN Customers c ON b.customer_id = c.customer_id
+            WHERE b.booking_status IN ('Pending', 'Confirmed', 'Ongoing')
+        ";
+        $params = [];
+        if ($vehicleId !== null) {
+            $sql .= " AND b.vehicle_id = :vid";
+            $params['vid'] = $vehicleId;
+        }
+        $sql .= " ORDER BY b.start_date ASC";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Retrieve vehicle maintenance schedules for conflict checking and schedule display.
+     */
+    public function getVehicleMaintenanceSchedules(?int $vehicleId = null): array {
+        $sql = "
+            SELECT
+                m.maintenance_id,
+                m.vehicle_id,
+                m.service_type,
+                m.service_date,
+                COALESCE(m.service_end_date, m.service_date) AS service_end_date,
+                m.notes
+            FROM Maintenance m
+            WHERE 1=1
+        ";
+        $params = [];
+        if ($vehicleId !== null) {
+            $sql .= " AND m.vehicle_id = :vid";
+            $params['vid'] = $vehicleId;
+        }
+        $sql .= " ORDER BY m.service_date ASC";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**

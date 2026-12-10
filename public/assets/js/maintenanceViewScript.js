@@ -46,6 +46,8 @@ function openEditMaintenanceModal(l) {
     document.getElementById('edit_maint_vehicle_id').value = l.vehicle_id;
     document.getElementById('edit_maint_service_type').value = l.service_type || '';
     document.getElementById('edit_maint_date').value = l.service_date || '';
+    const endEl = document.getElementById('edit_maint_end_date');
+    if (endEl) endEl.value = l.service_end_date || l.service_date || '';
     document.getElementById('edit_maint_mileage').value = l.mileage || 0;
     document.getElementById('edit_maint_notes').value = l.notes || '';
 
@@ -67,6 +69,11 @@ function viewMaintenanceDetails(l) {
     document.getElementById('view-maint-date').textContent = l.service_date_fmt;
     document.getElementById('view-maint-mileage').textContent = l.formatted_mileage;
     document.getElementById('view-maint-notes').textContent = l.notes || 'No work notes provided.';
+
+    const photoEl = document.getElementById('view-maint-photo');
+    if (photoEl) {
+        photoEl.src = l.vehicle_image || 'assets/images/cars/fortuner.jpg';
+    }
 
     const el = document.getElementById('modal-view-maintenance');
     if (el) el.classList.remove('hidden');

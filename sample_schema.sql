@@ -34,7 +34,9 @@ CREATE TABLE Vehicles (
     mileage INT NOT NULL DEFAULT 0,
     registration_expiry DATE NOT NULL,
     insurance_expiry DATE NOT NULL,
-    status ENUM('Available', 'Rented', 'Maintenance', 'Inactive') DEFAULT 'Available'
+    status ENUM('Available', 'Rented', 'Maintenance', 'Inactive') DEFAULT 'Available',
+    image_url VARCHAR(255) DEFAULT NULL,
+    suggested_rate_note TEXT DEFAULT NULL
 );
 
 CREATE TABLE Drivers (
@@ -72,6 +74,7 @@ CREATE TABLE Maintenance (
     vehicle_id INT NOT NULL,
     service_type VARCHAR(100) NOT NULL,
     service_date DATE NOT NULL,
+    service_end_date DATE DEFAULT NULL,
     mileage INT NOT NULL,
     notes TEXT,
     FOREIGN KEY (vehicle_id) REFERENCES Vehicles(vehicle_id) ON DELETE CASCADE

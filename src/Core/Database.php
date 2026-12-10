@@ -32,11 +32,54 @@ class Database {
                         PDO::ATTR_EMULATE_PREPARES => false,
                     ]
                 );
+                self::ensureMigrations(self::$connection);
             } catch (PDOException $e) {
                 die('Database connection failed: ' . $e->getMessage());
             }
         }
 
         return self::$connection;
+    }
+
+    /**
+     * Automatically ensure non-breaking schema additions exist on live databases.
+     */
+    private static function ensureMigrations(PDO $pdo): void {
+        try {
+            $stmt = $pdo->query("SHOW COLUMNS FROM Vehicles LIKE 'image_url'");
+            if ($stmt && !$stmt->fetch()) {
+                $pdo->exec("ALTER TABLE Vehicles ADD COLUMN image_url VARCHAR(255) DEFAULT NULL AFTER status");
+            }
+
+            $stmtRate = $pdo->query("SHOW COLUMNS FROM Vehicles LIKE 'suggested_rate_note'");
+            if ($stmtRate && !$stmtRate->fetch()) {
+                $pdo->exec("ALTER TABLE Vehicles ADD COLUMN suggested_rate_note TEXT DEFAULT NULL AFTER image_url");
+                $pdo->exec("
+                    UPDATE Vehicles
+                    SET suggested_rate_note = CASE
+                        WHEN model LIKE '%Fortuner%' THEN '₱3,800/day self-drive • ₱4,500/day with driver'
+                        WHEN model LIKE '%HiAce%' OR model LIKE '%Grandia%' THEN '₱4,500/day city • ₱5,500/day provincial tour'
+                        WHEN model LIKE '%Innova%' THEN '₱2,800/day self-drive • ₱3,500/day with driver'
+                        WHEN model LIKE '%Vios%' THEN '₱1,800/day self-drive • ₱2,300/day out-of-town'
+                        WHEN model LIKE '%Everest%' THEN '₱4,000/day self-drive • ₱4,800/day 4x4 provincial'
+                        WHEN model LIKE '%Urvan%' THEN '₱4,000/day charter • ₱5,000/day provincial'
+                        WHEN model LIKE '%Montero%' THEN '₱3,500/day self-drive • ₱4,200/day with driver'
+                        WHEN type = 'Van' THEN '₱4,200/day city • ₱5,200/day out-of-town'
+                        WHEN type = 'SUV' THEN '₱3,500/day self-drive • ₱4,300/day with driver'
+                        WHEN type = 'MPV' THEN '₱2,700/day self-drive • ₱3,400/day with driver'
+                        WHEN type = 'Pickup' THEN '₱3,500/day self-drive • ₱4,200/day heavy-duty'
+                        ELSE '₱1,800/day self-drive • ₱2,400/day with driver'
+                    END
+                    WHERE suggested_rate_note IS NULL
+                ");
+            }
+
+            $stmtMaintEnd = $pdo->query("SHOW COLUMNS FROM Maintenance LIKE 'service_end_date'");
+            if ($stmtMaintEnd && !$stmtMaintEnd->fetch()) {
+                $pdo->exec("ALTER TABLE Maintenance ADD COLUMN service_end_date DATE DEFAULT NULL AFTER service_date");
+            }
+        } catch (\Throwable $e) {
+            // Ignore if tables have not been initialized yet
+        }
     }
 }

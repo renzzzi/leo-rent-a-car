@@ -6,6 +6,8 @@
 
 let currentPickerTarget = 'create'; // 'create' or 'edit'
 let currentVehicleTypeFilter = 'All';
+const selectedVehicleSchedules = { create: [], edit: [] };
+const selectedVehicleStatus    = { create: 'Available', edit: 'Available' };
 
 document.addEventListener('DOMContentLoaded', function () {
     // Escape key listener to close active modals
@@ -27,6 +29,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Pre-set default dates for creation if fields exist and are empty
     initDefaultBookingDates();
+
+    // Live check for bookings reaching End Date & Time
+    checkEndedBookingsLive();
+    setInterval(checkEndedBookingsLive, 30000);
 });
 
 function closeAllModals() {
@@ -63,7 +69,77 @@ function initDefaultBookingDates() {
         startInput.value = formatDateTimeLocal(now);
         endInput.value   = formatDateTimeLocal(endDate);
 
+        syncDisplayFromHidden('create_start_date');
+        syncDisplayFromHidden('create_end_date');
+
         computeDurationHint('create_start_date', 'create_end_date', 'create_duration_hint');
+    }
+}
+
+function formatMmDdYyyyInput(el) {
+    if (!el) return;
+    const digits = el.value.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 4) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    }
+    el.value = formatted;
+}
+
+function syncDisplayFromHidden(baseId) {
+    const hiddenEl = document.getElementById(baseId);
+    const dateEl = document.getElementById(`${baseId}_date_display`);
+    const timeEl = document.getElementById(`${baseId}_time_display`);
+    if (!hiddenEl || !dateEl || !timeEl) return;
+
+    const val = (hiddenEl.value || '').trim();
+    const match = val.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/);
+    if (match) {
+        dateEl.value = `${match[2]}/${match[3]}/${match[1]}`;
+        timeEl.value = match[4];
+    }
+}
+
+function syncHiddenFromDisplay(baseId, mode) {
+    const hiddenEl = document.getElementById(baseId);
+    const dateEl = document.getElementById(`${baseId}_date_display`);
+    const timeEl = document.getElementById(`${baseId}_time_display`);
+    if (!hiddenEl || !dateEl || !timeEl) return;
+
+    const m = dateEl.value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) {
+        hiddenEl.value = '';
+        dateEl.setCustomValidity('Please enter date as mm/dd/yyyy');
+        return;
+    }
+
+    const month = parseInt(m[1], 10);
+    const day = parseInt(m[2], 10);
+    const year = parseInt(m[3], 10);
+    const testDate = new Date(year, month - 1, day);
+    if (
+        month < 1 || month > 12 ||
+        day < 1 || day > 31 ||
+        testDate.getFullYear() !== year ||
+        testDate.getMonth() !== month - 1 ||
+        testDate.getDate() !== day
+    ) {
+        hiddenEl.value = '';
+        dateEl.setCustomValidity('Invalid calendar date (use mm/dd/yyyy)');
+        return;
+    }
+
+    dateEl.setCustomValidity('');
+    const timeVal = (timeEl.value && /^\d{2}:\d{2}$/.test(timeEl.value)) ? timeEl.value : '08:00';
+    hiddenEl.value = `${m[3]}-${m[1]}-${m[2]}T${timeVal}`;
+
+    if (mode === 'create') {
+        computeDurationHint('create_start_date', 'create_end_date', 'create_duration_hint');
+    }
+    if (mode) {
+        checkVehicleScheduleConflict(mode);
     }
 }
 
@@ -132,6 +208,11 @@ function viewBookingDetails(b) {
     document.getElementById('view-creator').textContent = b.created_by_username || 'Staff';
     document.getElementById('view-created-at').textContent = 'Logged: ' + formatPrettyDate(b.created_at);
 
+    const carPhotoEl = document.getElementById('view-booking-car-photo');
+    if (carPhotoEl) {
+        carPhotoEl.src = b.vehicle_image || 'assets/images/cars/fortuner.jpg';
+    }
+
     // Render Status Badge
     const badgeContainer = document.getElementById('view-status-badge');
     if (badgeContainer && b.status_badge) {
@@ -178,27 +259,42 @@ function openEditBookingModal(b) {
         initials: initials
     });
 
-    // Populate Personalized Vehicle
+    // Populate Personalized Vehicle from picker card if available (carries live schedules & rate note)
+    const cardEl = document.querySelector(`.vehicle-card-item[data-id="${b.vehicle_id}"]`);
+    let schedules = [];
+    if (cardEl) {
+        try {
+            schedules = JSON.parse(cardEl.getAttribute('data-schedules') || '[]');
+        } catch (e) {
+            schedules = [];
+        }
+    }
+
+    if (b.start_date) {
+        document.getElementById('edit_start_date').value = b.start_date.replace(' ', 'T').substring(0, 16);
+        syncDisplayFromHidden('edit_start_date');
+    }
+    if (b.end_date) {
+        document.getElementById('edit_end_date').value = b.end_date.replace(' ', 'T').substring(0, 16);
+        syncDisplayFromHidden('edit_end_date');
+    }
+
     applyVehicleSelection('edit', {
         id: b.vehicle_id,
         name: b.vehicle_name,
         plate: b.vehicle_plate || '',
         type: b.vehicle_type || 'Car',
         capacity: b.vehicle_seating_capacity || 4,
-        status: 'Assigned'
+        status: b.vehicle_status || 'Assigned',
+        image: b.vehicle_image || 'assets/images/cars/fortuner.jpg',
+        rateNote: b.vehicle_rate_note || (cardEl ? cardEl.getAttribute('data-rate-note') : ''),
+        schedules: schedules
     });
 
     setSelectValue('edit_driver_id', b.driver_id || '');
 
     document.getElementById('edit_destination').value = b.destination || '';
     document.getElementById('edit_passengers').value  = b.number_of_passengers || 1;
-
-    if (b.start_date) {
-        document.getElementById('edit_start_date').value = b.start_date.replace(' ', 'T').substring(0, 16);
-    }
-    if (b.end_date) {
-        document.getElementById('edit_end_date').value = b.end_date.replace(' ', 'T').substring(0, 16);
-    }
 
     document.getElementById('edit_amount').value = b.booking_amount || 0;
 
@@ -383,12 +479,13 @@ function openVehiclePickerModal(targetMode) {
     currentVehicleTypeFilter = 'All';
     document.querySelectorAll('.vehicle-filter-chip').forEach(btn => {
         if (btn.textContent.trim() === 'All') {
-            btn.className = 'vehicle-filter-chip px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shadow-xs transition-colors';
+            btn.className = 'vehicle-filter-chip px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white shadow-xs transition-colors';
         } else {
             btn.className = 'vehicle-filter-chip px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors';
         }
     });
 
+    refreshVehiclePickerAvailability(currentPickerTarget);
     filterVehiclePicker();
 
     const modal = document.getElementById('modal-vehicle-picker');
@@ -411,7 +508,7 @@ function filterVehiclePickerByType(type, btnEl) {
     });
 
     if (btnEl) {
-        btnEl.className = 'vehicle-filter-chip px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shadow-xs transition-colors';
+        btnEl.className = 'vehicle-filter-chip px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white shadow-xs transition-colors';
     }
 
     filterVehiclePicker();
@@ -457,13 +554,23 @@ function filterVehiclePicker() {
 function selectVehicleFromCard(cardEl) {
     if (!cardEl) return;
 
+    let schedules = [];
+    try {
+        schedules = JSON.parse(cardEl.getAttribute('data-schedules') || '[]');
+    } catch (e) {
+        schedules = [];
+    }
+
     const data = {
         id: cardEl.getAttribute('data-id'),
         name: cardEl.getAttribute('data-name'),
         plate: cardEl.getAttribute('data-plate'),
         type: cardEl.getAttribute('data-veh-type'),
         capacity: cardEl.getAttribute('data-capacity'),
-        status: cardEl.getAttribute('data-status')
+        status: cardEl.getAttribute('data-status'),
+        image: cardEl.getAttribute('data-image') || 'assets/images/cars/fortuner.jpg',
+        rateNote: cardEl.getAttribute('data-rate-note') || '',
+        schedules: schedules
     };
 
     applyVehicleSelection(currentPickerTarget, data);
@@ -486,11 +593,27 @@ function applyVehicleSelection(mode, veh) {
     const capacityEl = document.getElementById(`${mode}_veh_capacity`);
     if (capacityEl) capacityEl.textContent = veh.capacity;
 
+    const photoEl = document.getElementById(`${mode}_veh_photo`);
+    if (photoEl) photoEl.src = veh.image || 'assets/images/cars/fortuner.jpg';
+
     const iconEl = document.getElementById(`${mode}_veh_icon`);
     if (iconEl) iconEl.textContent = (veh.type || 'CAR').toUpperCase();
 
     const statusEl = document.getElementById(`${mode}_veh_status`);
     if (statusEl) statusEl.textContent = veh.status || 'Available';
+
+    const rateNoteEl = document.getElementById(`${mode}_veh_rate_note`);
+    if (rateNoteEl) {
+        if (veh.rateNote) {
+            rateNoteEl.textContent = `Suggested Rate: ${veh.rateNote}`;
+            rateNoteEl.classList.remove('hidden');
+        } else {
+            rateNoteEl.classList.add('hidden');
+        }
+    }
+
+    selectedVehicleSchedules[mode] = Array.isArray(veh.schedules) ? veh.schedules : [];
+    selectedVehicleStatus[mode]    = veh.status || 'Available';
 
     // Update capacity constraints on passenger field
     const paxInput = document.getElementById(`${mode}_passengers`);
@@ -515,11 +638,16 @@ function applyVehicleSelection(mode, veh) {
 
     if (emptyState) emptyState.classList.add('hidden');
     if (cardState) cardState.classList.remove('hidden');
+
+    checkVehicleScheduleConflict(mode);
 }
 
 function clearVehicleSelection(mode) {
     const idInput = document.getElementById(`${mode}_vehicle_id`);
     if (idInput) idInput.value = '';
+
+    selectedVehicleSchedules[mode] = [];
+    selectedVehicleStatus[mode]    = 'Available';
 
     const emptyState = document.getElementById(`${mode}_vehicle_empty_state`);
     const cardState  = document.getElementById(`${mode}_vehicle_selected_card`);
@@ -529,6 +657,223 @@ function clearVehicleSelection(mode) {
 
     const hintEl = document.getElementById(mode === 'create' ? 'vehicle_capacity_hint' : 'edit_vehicle_capacity_hint');
     if (hintEl) hintEl.textContent = '';
+
+    const schedBox = document.getElementById(`${mode}_schedule_status_box`);
+    if (schedBox) {
+        schedBox.innerHTML = '';
+        schedBox.classList.add('hidden');
+    }
+
+    setBookingSubmitBlocked(mode, false);
+}
+
+// =========================================================================
+// 8B. Schedule Conflict Detection & Next Available Date Calculator
+// =========================================================================
+function addDaysYmd(ymd, days) {
+    const parts = ymd.split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    dt.setDate(dt.getDate() + days);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function formatReadableYmd(ymd) {
+    if (!ymd) return '-';
+    const parts = ymd.split('-').map(Number);
+    if (parts.length !== 3) return ymd;
+    const m = String(parts[1]).padStart(2, '0');
+    const d = String(parts[2]).padStart(2, '0');
+    const y = String(parts[0]);
+    return `${m}/${d}/${y}`;
+}
+
+function findScheduleConflicts(schedules, reqStartDay, reqEndDay, excludeBookingId) {
+    if (!reqStartDay || !reqEndDay) return [];
+    return (schedules || []).filter(sc => {
+        if (excludeBookingId && sc.booking_id && String(sc.booking_id) === String(excludeBookingId)) {
+            return false;
+        }
+        return reqStartDay <= sc.end_day && reqEndDay >= sc.start_day;
+    });
+}
+
+function computeNextAvailableYmd(schedules, fromDay, excludeBookingId) {
+    let candidate = fromDay;
+    let changed = true;
+    let guard = 0;
+    while (changed && guard < 365) {
+        changed = false;
+        guard++;
+        for (const sc of (schedules || [])) {
+            if (excludeBookingId && sc.booking_id && String(sc.booking_id) === String(excludeBookingId)) {
+                continue;
+            }
+            if (sc.start_day <= candidate && candidate <= sc.end_day) {
+                candidate = addDaysYmd(sc.end_day, 1);
+                changed = true;
+            }
+        }
+    }
+    return candidate;
+}
+
+function refreshVehiclePickerAvailability(mode) {
+    const startVal = document.getElementById(`${mode}_start_date`)?.value || '';
+    const endVal   = document.getElementById(`${mode}_end_date`)?.value || '';
+    const reqStartDay = startVal ? startVal.substring(0, 10) : '';
+    const reqEndDay   = endVal ? endVal.substring(0, 10) : '';
+    const excludeId   = mode === 'edit' ? (document.getElementById('edit_booking_id')?.value || null) : null;
+
+    document.querySelectorAll('.vehicle-card-item').forEach(cardEl => {
+        const pillEl = cardEl.querySelector('.picker-availability-pill');
+        const btnEl  = cardEl.querySelector('.picker-select-btn');
+        if (!pillEl) return;
+
+        const vehStatus = cardEl.getAttribute('data-status') || 'Available';
+        let schedules = [];
+        try {
+            schedules = JSON.parse(cardEl.getAttribute('data-schedules') || '[]');
+        } catch (e) {
+            schedules = [];
+        }
+
+        if (vehStatus === 'Inactive') {
+            pillEl.innerHTML = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Inactive</span>';
+            return;
+        }
+
+        if (reqStartDay && reqEndDay && reqEndDay >= reqStartDay) {
+            const conflicts = findScheduleConflicts(schedules, reqStartDay, reqEndDay, excludeId);
+            if (conflicts.length > 0) {
+                let maxEnd = conflicts[0].end_day;
+                conflicts.forEach(c => { if (c.end_day > maxEnd) maxEnd = c.end_day; });
+                const nextAvail = computeNextAvailableYmd(schedules, addDaysYmd(maxEnd, 1), excludeId);
+                pillEl.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">Conflict &bull; Next: ${formatReadableYmd(nextAvail)}</span>`;
+                if (btnEl) {
+                    btnEl.textContent = 'Select (Conflict)';
+                    btnEl.className = 'picker-select-btn px-3.5 py-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg transition-all';
+                }
+            } else {
+                pillEl.innerHTML = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Available for Dates</span>';
+                if (btnEl) {
+                    btnEl.textContent = 'Select Unit';
+                    btnEl.className = 'picker-select-btn px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 group-hover:bg-red-600 group-hover:text-white border border-slate-200 group-hover:border-red-600 rounded-lg shadow-2xs transition-all';
+                }
+            }
+        } else {
+            pillEl.innerHTML = '';
+        }
+    });
+}
+
+function checkVehicleScheduleConflict(mode) {
+    const schedBox = document.getElementById(`${mode}_schedule_status_box`);
+    const vehId    = document.getElementById(`${mode}_vehicle_id`)?.value;
+    if (!schedBox || !vehId) {
+        if (schedBox) schedBox.classList.add('hidden');
+        setBookingSubmitBlocked(mode, false);
+        return;
+    }
+
+    const startVal    = document.getElementById(`${mode}_start_date`)?.value || '';
+    const endVal      = document.getElementById(`${mode}_end_date`)?.value || '';
+    const reqStartDay = startVal ? startVal.substring(0, 10) : '';
+    const reqEndDay   = endVal ? endVal.substring(0, 10) : '';
+    const excludeId   = mode === 'edit' ? (document.getElementById('edit_booking_id')?.value || null) : null;
+    const schedules   = selectedVehicleSchedules[mode] || [];
+    const vehStatus   = selectedVehicleStatus[mode] || 'Available';
+
+    if (vehStatus === 'Inactive') {
+        schedBox.className = 'mt-2 p-3 rounded-xl border border-red-200 bg-red-50 text-red-800 text-xs';
+        schedBox.innerHTML = '<strong>Vehicle Inactive:</strong> This unit is currently grounded and cannot be booked.';
+        setBookingSubmitBlocked(mode, true);
+        return;
+    }
+
+    const conflicts = (reqStartDay && reqEndDay && reqEndDay >= reqStartDay)
+        ? findScheduleConflicts(schedules, reqStartDay, reqEndDay, excludeId)
+        : [];
+
+    const pillsHtml = schedules.length > 0
+        ? schedules.map(sc => {
+            const cls = sc.kind === 'maintenance'
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-white text-slate-700 border-slate-200';
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-semibold ${cls}">${sc.status_badge_label}: <span class="font-mono">${sc.date_range_fmt}</span></span>`;
+        }).join(' ')
+        : '<span class="text-[11px] text-emerald-700 font-medium">No upcoming rental or maintenance schedules.</span>';
+
+    if (conflicts.length > 0) {
+        let maxEnd = conflicts[0].end_day;
+        conflicts.forEach(c => { if (c.end_day > maxEnd) maxEnd = c.end_day; });
+        const nextAvailDay = computeNextAvailableYmd(schedules, addDaysYmd(maxEnd, 1), excludeId);
+        const firstC = conflicts[0];
+
+        schedBox.className = 'mt-2 p-3.5 rounded-xl border border-red-200 bg-red-50/90 text-red-800 text-xs space-y-2';
+        schedBox.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="font-bold text-red-700">Schedule Conflict Detected (${firstC.status_badge_label}: ${firstC.date_range_fmt})</div>
+                    <div class="text-[11px] text-red-600 mt-0.5">
+                        This vehicle cannot be booked for the overlapping dates. Next available booking date: <strong>${formatReadableYmd(nextAvailDay)}</strong>.
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onclick="applyNextAvailableDate('${mode}', '${nextAvailDay}')"
+                    class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold rounded-lg shadow-2xs shrink-0 cursor-pointer"
+                >
+                    Use ${formatReadableYmd(nextAvailDay)}
+                </button>
+            </div>
+            <div class="pt-2 border-t border-red-200/70 flex flex-wrap gap-1.5 items-center">
+                <span class="text-[10px] font-bold uppercase text-red-500 mr-1">Schedules:</span>
+                ${pillsHtml}
+            </div>
+        `;
+        setBookingSubmitBlocked(mode, true);
+    } else {
+        schedBox.className = 'mt-2 p-3 rounded-xl border border-emerald-200/80 bg-emerald-50/60 text-slate-700 text-xs space-y-1.5';
+        schedBox.innerHTML = `
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-emerald-700 text-[11px]">Available for Selected Dates</span>
+                <span class="text-[10px] font-semibold text-slate-500">${schedules.length} scheduled item(s)</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 items-center">${pillsHtml}</div>
+        `;
+        setBookingSubmitBlocked(mode, false);
+    }
+}
+
+function applyNextAvailableDate(mode, nextDay) {
+    const startEl = document.getElementById(`${mode}_start_date`);
+    const endEl   = document.getElementById(`${mode}_end_date`);
+    if (!startEl || !endEl) return;
+
+    const newEndDay = addDaysYmd(nextDay, 1);
+    startEl.value = `${nextDay}T08:00`;
+    endEl.value   = `${newEndDay}T18:00`;
+    syncDisplayFromHidden(`${mode}_start_date`);
+    syncDisplayFromHidden(`${mode}_end_date`);
+
+    if (mode === 'create') {
+        computeDurationHint('create_start_date', 'create_end_date', 'create_duration_hint');
+    }
+    checkVehicleScheduleConflict(mode);
+}
+
+function setBookingSubmitBlocked(mode, blocked) {
+    const btn = document.getElementById(`${mode}_booking_submit_btn`);
+    if (!btn) return;
+    btn.disabled = !!blocked;
+    if (blocked) {
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
 }
 
 // =========================================================================
@@ -613,15 +958,241 @@ function formatPrettyDate(dateStr) {
     if (!dateStr) return '-';
     try {
         const d = new Date(dateStr.replace(' ', 'T'));
-        return d.toLocaleString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        const timePart = d.toLocaleTimeString('en-US', {
             hour: 'numeric',
             minute: '2-digit',
             hour12: true
         });
+        return `${mm}/${dd}/${yyyy} ${timePart}`;
     } catch (e) {
         return dateStr;
     }
 }
+
+// =========================================================================
+// 11. Live Ended-Booking Detection (Light Orange Tile & Notification)
+// =========================================================================
+function checkEndedBookingsLive() {
+    const tiles = document.querySelectorAll('.booking-card-tile');
+    if (!tiles.length) return;
+
+    const now = new Date();
+    const newlyEnded = [];
+
+    tiles.forEach(tile => {
+        const status = tile.getAttribute('data-booking-status') || '';
+        const endStr = tile.getAttribute('data-end-date') || '';
+        if (!endStr || !['Ongoing', 'Confirmed', 'Pending'].includes(status)) return;
+
+        const endDt = new Date(endStr.replace(' ', 'T'));
+        if (isNaN(endDt.getTime()) || endDt > now) return;
+
+        // Turn tile light orange if not already styled
+        if (!tile.classList.contains('bg-orange-50')) {
+            tile.classList.remove('bg-white', 'border-slate-200/60');
+            tile.classList.add('bg-orange-50', 'border-orange-300', 'ring-1', 'ring-orange-200');
+        }
+
+        const id    = tile.getAttribute('data-booking-id');
+        const ref   = tile.getAttribute('data-booking-ref') || '';
+        const veh   = tile.getAttribute('data-vehicle-label') || '';
+
+        if (!tile.querySelector('.booking-ended-notice')) {
+            const bodyTop = tile.querySelector('.pt-3 > div:first-child');
+            if (bodyTop) {
+                const notice = document.createElement('div');
+                notice.className = 'booking-ended-notice mb-2.5 p-2 rounded-xl bg-orange-100/90 border border-orange-200 flex items-center justify-between gap-2';
+                notice.innerHTML = `
+                    <span class="text-[10px] font-bold text-orange-900 leading-tight">Ended &bull; Return car &amp; complete</span>
+                    <form method="POST" action="index.php?view=bookings" class="shrink-0">
+                        <input type="hidden" name="action" value="update_status">
+                        <input type="hidden" name="booking_id" value="${id}">
+                        <input type="hidden" name="booking_status" value="Completed">
+                        <button type="submit" class="px-2 py-1 bg-orange-600 hover:bg-orange-700 text-white text-[10px] font-semibold rounded-lg cursor-pointer">
+                            Complete
+                        </button>
+                    </form>
+                `;
+                bodyTop.appendChild(notice);
+            }
+            newlyEnded.push({ id, ref, veh, endPretty: formatPrettyDate(endStr) });
+        }
+    });
+
+    const banner = document.getElementById('ended-bookings-banner');
+    if (banner && newlyEnded.length > 0 && banner.classList.contains('hidden')) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+            <div class="flex items-start gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 border border-orange-200 flex items-center justify-center shrink-0 mt-0.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs font-extrabold text-orange-900">
+                        Booking End Time Reached &bull; Vehicle Return Due (${newlyEnded.length})
+                    </div>
+                    <p class="text-[11px] text-orange-800 mt-0.5">
+                        ${newlyEnded.map(x => `<strong>${x.ref}</strong> (${x.veh}, ended ${x.endPretty})`).join(', ')} — the car must already be returned; please set the booking as <strong>Completed</strong>.
+                    </p>
+                </div>
+            </div>
+        `;
+    }
+}
+
+// =========================================================================
+// SMALL CALENDAR DATE PICKER POPOVER (mm/dd/yyyy)
+// =========================================================================
+const bookingDatePickerState = {
+    baseId: null,
+    mode: null,
+    year: new Date().getFullYear(),
+    month: new Date().getMonth(),
+    selectedYmd: null,
+    triggerEl: null
+};
+
+function openBookingDatePicker(baseId, mode, triggerEl) {
+    const pop = document.getElementById('booking_date_picker_popover');
+    if (!pop) return;
+    if (pop.parentElement !== document.body) {
+        document.body.appendChild(pop);
+    }
+
+    if (!pop.classList.contains('hidden') && bookingDatePickerState.baseId === baseId) {
+        closeBookingDatePicker();
+        return;
+    }
+
+    const hiddenEl = document.getElementById(baseId);
+    const val = (hiddenEl?.value || '').trim();
+    const m = val.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const now = new Date();
+
+    bookingDatePickerState.baseId = baseId;
+    bookingDatePickerState.mode = mode;
+    bookingDatePickerState.triggerEl = triggerEl;
+    if (m) {
+        bookingDatePickerState.year = parseInt(m[1], 10);
+        bookingDatePickerState.month = parseInt(m[2], 10) - 1;
+        bookingDatePickerState.selectedYmd = `${m[1]}-${m[2]}-${m[3]}`;
+    } else {
+        bookingDatePickerState.year = now.getFullYear();
+        bookingDatePickerState.month = now.getMonth();
+        bookingDatePickerState.selectedYmd = null;
+    }
+
+    renderBookingDatePicker();
+    pop.classList.remove('hidden');
+
+    const anchor = triggerEl?.closest('.relative') || triggerEl;
+    if (anchor) {
+        const rect = anchor.getBoundingClientRect();
+        const popWidth = 256;
+        const popHeight = pop.offsetHeight || 275;
+        let left = rect.left;
+        if (left + popWidth > window.innerWidth - 12) {
+            left = Math.max(12, window.innerWidth - popWidth - 12);
+        }
+        let top = rect.bottom + 6;
+        if (top + popHeight > window.innerHeight - 12) {
+            top = Math.max(12, rect.top - popHeight - 6);
+        }
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+    }
+}
+
+function closeBookingDatePicker() {
+    const pop = document.getElementById('booking_date_picker_popover');
+    if (pop) pop.classList.add('hidden');
+    bookingDatePickerState.baseId = null;
+}
+
+function shiftBookingDatePickerMonth(delta) {
+    let y = bookingDatePickerState.year;
+    let m = bookingDatePickerState.month + delta;
+    if (m < 0) { m = 11; y -= 1; }
+    if (m > 11) { m = 0; y += 1; }
+    bookingDatePickerState.year = y;
+    bookingDatePickerState.month = m;
+    renderBookingDatePicker();
+}
+
+function selectBookingPickerDate(ymd) {
+    const { baseId, mode } = bookingDatePickerState;
+    if (!baseId) return;
+    const parts = ymd.split('-');
+    if (parts.length !== 3) return;
+
+    const dateEl = document.getElementById(`${baseId}_date_display`);
+    if (dateEl) {
+        dateEl.value = `${parts[1]}/${parts[2]}/${parts[0]}`;
+        syncHiddenFromDisplay(baseId, mode);
+    }
+    closeBookingDatePicker();
+}
+
+function renderBookingDatePicker() {
+    const pop = document.getElementById('booking_date_picker_popover');
+    if (!pop) return;
+
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const { year, month, selectedYmd } = bookingDatePickerState;
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const now = new Date();
+    const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    let cells = '';
+    for (let i = 0; i < firstDay; i++) {
+        cells += '<span></span>';
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isSelected = ymd === selectedYmd;
+        const isToday = ymd === todayYmd;
+        let cls = 'h-7 w-7 mx-auto rounded-lg text-[11px] font-semibold flex items-center justify-center transition-colors cursor-pointer ';
+        if (isSelected) {
+            cls += 'bg-red-600 text-white shadow-xs';
+        } else if (isToday) {
+            cls += 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100';
+        } else {
+            cls += 'text-slate-700 hover:bg-slate-100';
+        }
+        cells += `<button type="button" onclick="selectBookingPickerDate('${ymd}')" class="${cls}">${d}</button>`;
+    }
+
+    pop.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+            <button type="button" onclick="shiftBookingDatePickerMonth(-1)" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer" title="Previous Month">&lsaquo;</button>
+            <span class="text-xs font-bold text-slate-900">${months[month]} ${year}</span>
+            <button type="button" onclick="shiftBookingDatePickerMonth(1)" class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer" title="Next Month">&rsaquo;</button>
+        </div>
+        <div class="grid grid-cols-7 gap-0.5 text-center text-[10px] font-bold text-slate-400 mb-1">
+            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+        <div class="grid grid-cols-7 gap-0.5 text-center">
+            ${cells}
+        </div>
+        <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+            <button type="button" onclick="selectBookingPickerDate('${todayYmd}')" class="text-[11px] font-semibold text-red-600 hover:text-red-700 cursor-pointer">Today</button>
+            <button type="button" onclick="closeBookingDatePicker()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-700 cursor-pointer">Close</button>
+        </div>
+    `;
+}
+
+document.addEventListener('click', function (e) {
+    const pop = document.getElementById('booking_date_picker_popover');
+    if (!pop || pop.classList.contains('hidden')) return;
+    if (!e.target.isConnected) return;
+    if (pop.contains(e.target)) return;
+    if (bookingDatePickerState.triggerEl && bookingDatePickerState.triggerEl.contains(e.target)) return;
+    closeBookingDatePicker();
+});

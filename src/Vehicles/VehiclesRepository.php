@@ -36,6 +36,8 @@ class VehiclesRepository {
                 v.registration_expiry,
                 v.insurance_expiry,
                 v.status,
+                v.image_url,
+                v.suggested_rate_note,
                 (SELECT COUNT(*) FROM Bookings b WHERE b.vehicle_id = v.vehicle_id) AS total_trips,
                 (SELECT COUNT(*) FROM Bookings b WHERE b.vehicle_id = v.vehicle_id AND b.booking_status = 'Ongoing') AS has_ongoing_booking,
                 (SELECT COUNT(*) FROM Maintenance m WHERE m.vehicle_id = v.vehicle_id) AS total_maintenance_logs
@@ -71,7 +73,15 @@ class VehiclesRepository {
             $params['search_vin']      = $searchTerm;
         }
 
-        $sql .= " ORDER BY v.make ASC, v.model ASC, v.year DESC";
+        $sortSql = match ($filters['sort'] ?? 'name_asc') {
+            'year_desc'    => "v.year DESC, v.make ASC, v.model ASC",
+            'mileage_asc'  => "v.mileage ASC, v.make ASC",
+            'mileage_desc' => "v.mileage DESC, v.make ASC",
+            'seats_desc'   => "v.seating_capacity DESC, v.make ASC",
+            'newest'       => "v.vehicle_id DESC",
+            default        => "v.make ASC, v.model ASC, v.year DESC",
+        };
+        $sql .= " ORDER BY {$sortSql}";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -143,7 +153,9 @@ class VehiclesRepository {
                 mileage,
                 registration_expiry,
                 insurance_expiry,
-                status
+                status,
+                image_url,
+                suggested_rate_note
             ) VALUES (
                 :make,
                 :model,
@@ -155,7 +167,9 @@ class VehiclesRepository {
                 :mileage,
                 :registration_expiry,
                 :insurance_expiry,
-                :status
+                :status,
+                :image_url,
+                :suggested_rate_note
             )
         ";
 
@@ -172,6 +186,8 @@ class VehiclesRepository {
             'registration_expiry' => $data['registration_expiry'],
             'insurance_expiry'    => $data['insurance_expiry'],
             'status'              => $data['status'] ?? 'Available',
+            'image_url'           => $data['image_url'] ?? null,
+            'suggested_rate_note' => $data['suggested_rate_note'] ?? null,
         ]);
 
         return (int)$this->pdo->lastInsertId();
@@ -194,7 +210,9 @@ class VehiclesRepository {
                 mileage             = :mileage,
                 registration_expiry = :registration_expiry,
                 insurance_expiry    = :insurance_expiry,
-                status              = :status
+                status              = :status,
+                image_url           = :image_url,
+                suggested_rate_note = :suggested_rate_note
             WHERE vehicle_id = :vehicle_id
         ";
 
@@ -211,6 +229,8 @@ class VehiclesRepository {
             'registration_expiry' => $data['registration_expiry'],
             'insurance_expiry'    => $data['insurance_expiry'],
             'status'              => $data['status'],
+            'image_url'           => $data['image_url'] ?? null,
+            'suggested_rate_note' => $data['suggested_rate_note'] ?? null,
             'vehicle_id'          => $vehicleId,
         ]);
     }

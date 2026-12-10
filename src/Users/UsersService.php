@@ -23,7 +23,7 @@ class UsersService {
         $users = $this->repository->findAll($filters);
 
         foreach ($users as &$u) {
-            $u['created_at_fmt'] = !empty($u['created_at']) ? date('M d, Y h:i A', strtotime($u['created_at'])) : '-';
+            $u['created_at_fmt'] = !empty($u['created_at']) ? date('m/d/Y h:i A', strtotime($u['created_at'])) : '-';
         }
 
         return $users;
@@ -37,7 +37,7 @@ class UsersService {
         if (!$user) {
             throw new Exception("Account #{$id} was not found.");
         }
-        $user['created_at_fmt'] = !empty($user['created_at']) ? date('M d, Y h:i A', strtotime($user['created_at'])) : '-';
+        $user['created_at_fmt'] = !empty($user['created_at']) ? date('m/d/Y h:i A', strtotime($user['created_at'])) : '-';
 
         return $user;
     }

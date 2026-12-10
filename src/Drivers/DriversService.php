@@ -208,7 +208,7 @@ class DriversService {
             }
             return [
                 'status' => 'valid',
-                'text'   => $expDate->format('M d, Y'),
+                'text'   => $expDate->format('m/d/Y'),
                 'class'  => 'text-slate-700 font-medium',
             ];
         } catch (\Throwable $e) {

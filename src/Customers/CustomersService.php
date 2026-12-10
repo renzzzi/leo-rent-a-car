@@ -25,7 +25,7 @@ class CustomersService {
         foreach ($customers as &$c) {
             $c['full_name']           = trim(($c['first_name'] ?? '') . ' ' . ($c['last_name'] ?? ''));
             $c['formatted_spent']     = '₱ ' . number_format((float)($c['total_spent'] ?? 0), 2);
-            $c['registered_date_fmt'] = !empty($c['created_at']) ? date('M d, Y', strtotime($c['created_at'])) : '-';
+            $c['registered_date_fmt'] = !empty($c['created_at']) ? date('m/d/Y', strtotime($c['created_at'])) : '-';
         }
 
         return $customers;
@@ -42,7 +42,7 @@ class CustomersService {
 
         $customer['full_name']           = trim(($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? ''));
         $customer['formatted_spent']     = '₱ ' . number_format((float)($customer['total_spent'] ?? 0), 2);
-        $customer['registered_date_fmt'] = !empty($customer['created_at']) ? date('M d, Y', strtotime($customer['created_at'])) : '-';
+        $customer['registered_date_fmt'] = !empty($customer['created_at']) ? date('m/d/Y', strtotime($customer['created_at'])) : '-';
         $customer['booking_history']     = $this->repository->getCustomerBookings($id);
 
         return $customer;
