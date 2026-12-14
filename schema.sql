@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS car_rental_db;
-USE car_rental_db;
+CREATE DATABASE IF NOT EXISTS leo_rent_a_car_db;
+USE leo_rent_a_car_db;
 
 -- Drop child tables before parents so foreign keys don't block the drops
 DROP TABLE IF EXISTS maintenance;
