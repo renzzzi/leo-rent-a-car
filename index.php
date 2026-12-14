@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_TIMEOUT            => 3,
                 ]);
 
-                $stmt = $pdo->prepare("SELECT user_id, username, password_hash, role FROM Users WHERE username = ? LIMIT 1");
+                $stmt = $pdo->prepare("SELECT user_id, username, password_hash, role FROM users WHERE username = ? LIMIT 1");
                 $stmt->execute([$username]);
                 $user = $stmt->fetch();
 

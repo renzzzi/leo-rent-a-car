@@ -46,16 +46,16 @@ class Database {
      */
     private static function ensureMigrations(PDO $pdo): void {
         try {
-            $stmt = $pdo->query("SHOW COLUMNS FROM Vehicles LIKE 'image_url'");
+            $stmt = $pdo->query("SHOW COLUMNS FROM vehicles LIKE 'image_url'");
             if ($stmt && !$stmt->fetch()) {
-                $pdo->exec("ALTER TABLE Vehicles ADD COLUMN image_url VARCHAR(255) DEFAULT NULL AFTER status");
+                $pdo->exec("ALTER TABLE vehicles ADD COLUMN image_url VARCHAR(255) DEFAULT NULL AFTER status");
             }
 
-            $stmtRate = $pdo->query("SHOW COLUMNS FROM Vehicles LIKE 'suggested_rate_note'");
+            $stmtRate = $pdo->query("SHOW COLUMNS FROM vehicles LIKE 'suggested_rate_note'");
             if ($stmtRate && !$stmtRate->fetch()) {
-                $pdo->exec("ALTER TABLE Vehicles ADD COLUMN suggested_rate_note TEXT DEFAULT NULL AFTER image_url");
+                $pdo->exec("ALTER TABLE vehicles ADD COLUMN suggested_rate_note TEXT DEFAULT NULL AFTER image_url");
                 $pdo->exec("
-                    UPDATE Vehicles
+                    UPDATE vehicles
                     SET suggested_rate_note = CASE
                         WHEN model LIKE '%Fortuner%' THEN '₱3,800/day self-drive • ₱4,500/day with driver'
                         WHEN model LIKE '%HiAce%' OR model LIKE '%Grandia%' THEN '₱4,500/day city • ₱5,500/day provincial tour'
@@ -74,9 +74,9 @@ class Database {
                 ");
             }
 
-            $stmtMaintEnd = $pdo->query("SHOW COLUMNS FROM Maintenance LIKE 'service_end_date'");
+            $stmtMaintEnd = $pdo->query("SHOW COLUMNS FROM maintenance LIKE 'service_end_date'");
             if ($stmtMaintEnd && !$stmtMaintEnd->fetch()) {
-                $pdo->exec("ALTER TABLE Maintenance ADD COLUMN service_end_date DATE DEFAULT NULL AFTER service_date");
+                $pdo->exec("ALTER TABLE maintenance ADD COLUMN service_end_date DATE DEFAULT NULL AFTER service_date");
             }
         } catch (\Throwable $e) {
             // Ignore if tables have not been initialized yet

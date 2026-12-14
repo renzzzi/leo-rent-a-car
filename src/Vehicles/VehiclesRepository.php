@@ -38,10 +38,10 @@ class VehiclesRepository {
                 v.status,
                 v.image_url,
                 v.suggested_rate_note,
-                (SELECT COUNT(*) FROM Bookings b WHERE b.vehicle_id = v.vehicle_id) AS total_trips,
-                (SELECT COUNT(*) FROM Bookings b WHERE b.vehicle_id = v.vehicle_id AND b.booking_status = 'Ongoing') AS has_ongoing_booking,
-                (SELECT COUNT(*) FROM Maintenance m WHERE m.vehicle_id = v.vehicle_id) AS total_maintenance_logs
-            FROM Vehicles v
+                (SELECT COUNT(*) FROM bookings b WHERE b.vehicle_id = v.vehicle_id) AS total_trips,
+                (SELECT COUNT(*) FROM bookings b WHERE b.vehicle_id = v.vehicle_id AND b.booking_status = 'Ongoing') AS has_ongoing_booking,
+                (SELECT COUNT(*) FROM maintenance m WHERE m.vehicle_id = v.vehicle_id) AS total_maintenance_logs
+            FROM vehicles v
             WHERE 1=1
         ";
 
@@ -93,7 +93,7 @@ class VehiclesRepository {
      * Retrieve a single vehicle by ID.
      */
     public function findById(int $vehicleId): ?array {
-        $sql = "SELECT * FROM Vehicles WHERE vehicle_id = :vehicle_id LIMIT 1";
+        $sql = "SELECT * FROM vehicles WHERE vehicle_id = :vehicle_id LIMIT 1";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(['vehicle_id' => $vehicleId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -105,7 +105,7 @@ class VehiclesRepository {
      * Check if a license plate exists, excluding a specific vehicle ID if updating.
      */
     public function checkPlateExists(string $plate, ?int $excludeId = null): bool {
-        $sql = "SELECT 1 FROM Vehicles WHERE license_plate = :plate";
+        $sql = "SELECT 1 FROM vehicles WHERE license_plate = :plate";
         $params = ['plate' => trim($plate)];
 
         if ($excludeId !== null) {
@@ -123,7 +123,7 @@ class VehiclesRepository {
      * Check if a VIN exists, excluding a specific vehicle ID if updating.
      */
     public function checkVinExists(string $vin, ?int $excludeId = null): bool {
-        $sql = "SELECT 1 FROM Vehicles WHERE vin = :vin";
+        $sql = "SELECT 1 FROM vehicles WHERE vin = :vin";
         $params = ['vin' => trim($vin)];
 
         if ($excludeId !== null) {
@@ -142,7 +142,7 @@ class VehiclesRepository {
      */
     public function create(array $data): int {
         $sql = "
-            INSERT INTO Vehicles (
+            INSERT INTO vehicles (
                 make,
                 model,
                 year,
@@ -198,7 +198,7 @@ class VehiclesRepository {
      */
     public function update(int $vehicleId, array $data): bool {
         $sql = "
-            UPDATE Vehicles
+            UPDATE vehicles
             SET
                 make                = :make,
                 model               = :model,
@@ -239,7 +239,7 @@ class VehiclesRepository {
      * Update vehicle status only.
      */
     public function updateStatus(int $vehicleId, string $status): bool {
-        $stmt = $this->pdo->prepare("UPDATE Vehicles SET status = :status WHERE vehicle_id = :vehicle_id");
+        $stmt = $this->pdo->prepare("UPDATE vehicles SET status = :status WHERE vehicle_id = :vehicle_id");
         return $stmt->execute([
             'status'     => $status,
             'vehicle_id' => $vehicleId,
@@ -250,7 +250,7 @@ class VehiclesRepository {
      * Delete a vehicle by ID.
      */
     public function delete(int $vehicleId): bool {
-        $stmt = $this->pdo->prepare("DELETE FROM Vehicles WHERE vehicle_id = :vehicle_id");
+        $stmt = $this->pdo->prepare("DELETE FROM vehicles WHERE vehicle_id = :vehicle_id");
         return $stmt->execute(['vehicle_id' => $vehicleId]);
     }
 
@@ -258,7 +258,7 @@ class VehiclesRepository {
      * Check if vehicle is bound to active/uncompleted bookings.
      */
     public function hasActiveBookings(int $vehicleId): bool {
-        $stmt = $this->pdo->prepare("SELECT 1 FROM Bookings WHERE vehicle_id = ? AND booking_status IN ('Pending', 'Confirmed', 'Ongoing') LIMIT 1");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM bookings WHERE vehicle_id = ? AND booking_status IN ('Pending', 'Confirmed', 'Ongoing') LIMIT 1");
         $stmt->execute([$vehicleId]);
         return (bool)$stmt->fetchColumn();
     }
@@ -267,7 +267,7 @@ class VehiclesRepository {
      * Check if vehicle has any bookings at all (RESTRICT constraint on delete).
      */
     public function hasAnyBookings(int $vehicleId): bool {
-        $stmt = $this->pdo->prepare("SELECT 1 FROM Bookings WHERE vehicle_id = ? LIMIT 1");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM bookings WHERE vehicle_id = ? LIMIT 1");
         $stmt->execute([$vehicleId]);
         return (bool)$stmt->fetchColumn();
     }
@@ -284,7 +284,7 @@ class VehiclesRepository {
                 SUM(CASE WHEN status = 'Maintenance' THEN 1 ELSE 0 END) AS maintenance_count,
                 SUM(CASE WHEN status = 'Inactive'    THEN 1 ELSE 0 END) AS inactive_count,
                 SUM(mileage) AS total_fleet_mileage
-            FROM Vehicles
+            FROM vehicles
         ";
 
         $stmt = $this->pdo->query($sql);

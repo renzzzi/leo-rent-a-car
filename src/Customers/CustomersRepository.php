@@ -33,9 +33,9 @@ class CustomersRepository {
                 c.is_vip,
                 c.notes,
                 c.created_at,
-                (SELECT COUNT(*) FROM Bookings b WHERE b.customer_id = c.customer_id) AS total_bookings_count,
-                (SELECT COALESCE(SUM(booking_amount), 0) FROM Bookings b WHERE b.customer_id = c.customer_id AND b.booking_status IN ('Completed', 'Ongoing')) AS total_spent
-            FROM Customers c
+                (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = c.customer_id) AS total_bookings_count,
+                (SELECT COALESCE(SUM(booking_amount), 0) FROM bookings b WHERE b.customer_id = c.customer_id AND b.booking_status IN ('Completed', 'Ongoing')) AS total_spent
+            FROM customers c
             WHERE 1=1
         ";
 
@@ -82,9 +82,9 @@ class CustomersRepository {
         $sql = "
             SELECT
                 c.*,
-                (SELECT COUNT(*) FROM Bookings b WHERE b.customer_id = c.customer_id) AS total_bookings_count,
-                (SELECT COALESCE(SUM(booking_amount), 0) FROM Bookings b WHERE b.customer_id = c.customer_id AND b.booking_status IN ('Completed', 'Ongoing')) AS total_spent
-            FROM Customers c
+                (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = c.customer_id) AS total_bookings_count,
+                (SELECT COALESCE(SUM(booking_amount), 0) FROM bookings b WHERE b.customer_id = c.customer_id AND b.booking_status IN ('Completed', 'Ongoing')) AS total_spent
+            FROM customers c
             WHERE c.customer_id = :customer_id
             LIMIT 1
         ";
@@ -102,7 +102,7 @@ class CustomersRepository {
     public function checkEmailExists(string $email, ?int $excludeId = null): bool {
         if (trim($email) === '') return false;
 
-        $sql = "SELECT 1 FROM Customers WHERE email = :email";
+        $sql = "SELECT 1 FROM customers WHERE email = :email";
         $params = ['email' => trim($email)];
 
         if ($excludeId !== null) {
@@ -121,7 +121,7 @@ class CustomersRepository {
      */
     public function create(array $data): int {
         $sql = "
-            INSERT INTO Customers (
+            INSERT INTO customers (
                 first_name,
                 last_name,
                 phone_number,
@@ -162,7 +162,7 @@ class CustomersRepository {
      */
     public function update(int $customerId, array $data): bool {
         $sql = "
-            UPDATE Customers
+            UPDATE customers
             SET
                 first_name   = :first_name,
                 last_name    = :last_name,
@@ -193,7 +193,7 @@ class CustomersRepository {
      * Delete customer record.
      */
     public function delete(int $customerId): bool {
-        $stmt = $this->pdo->prepare("DELETE FROM Customers WHERE customer_id = :customer_id");
+        $stmt = $this->pdo->prepare("DELETE FROM customers WHERE customer_id = :customer_id");
         return $stmt->execute(['customer_id' => $customerId]);
     }
 
@@ -201,7 +201,7 @@ class CustomersRepository {
      * Check if customer is linked to bookings.
      */
     public function hasBookings(int $customerId): bool {
-        $stmt = $this->pdo->prepare("SELECT 1 FROM Bookings WHERE customer_id = ? LIMIT 1");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM bookings WHERE customer_id = ? LIMIT 1");
         $stmt->execute([$customerId]);
         return (bool)$stmt->fetchColumn();
     }
@@ -222,8 +222,8 @@ class CustomersRepository {
                 v.make AS vehicle_make,
                 v.model AS vehicle_model,
                 v.license_plate AS vehicle_plate
-            FROM Bookings b
-            JOIN Vehicles v ON b.vehicle_id = v.vehicle_id
+            FROM bookings b
+            JOIN vehicles v ON b.vehicle_id = v.vehicle_id
             WHERE b.customer_id = :customer_id
             ORDER BY b.start_date DESC
             LIMIT 10
@@ -243,8 +243,8 @@ class CustomersRepository {
                 COUNT(*) AS total_customers,
                 SUM(CASE WHEN is_vip = 1 THEN 1 ELSE 0 END) AS vip_count,
                 SUM(CASE WHEN is_returning = 1 THEN 1 ELSE 0 END) AS returning_count,
-                (SELECT COUNT(DISTINCT customer_id) FROM Bookings WHERE booking_status = 'Ongoing') AS currently_renting_count
-            FROM Customers
+                (SELECT COUNT(DISTINCT customer_id) FROM bookings WHERE booking_status = 'Ongoing') AS currently_renting_count
+            FROM customers
         ";
 
         $stmt = $this->pdo->query($sql);

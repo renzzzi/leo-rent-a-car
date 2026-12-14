@@ -58,11 +58,11 @@ class BookingsRepository {
                 d.status AS driver_status,
                 u.username AS created_by_username,
                 u.role AS created_by_role
-            FROM Bookings b
-            INNER JOIN Customers c ON b.customer_id = c.customer_id
-            INNER JOIN Vehicles  v ON b.vehicle_id  = v.vehicle_id
-            LEFT  JOIN Drivers   d ON b.driver_id   = d.driver_id
-            INNER JOIN Users     u ON b.created_by  = u.user_id
+            FROM bookings b
+            INNER JOIN customers c ON b.customer_id = c.customer_id
+            INNER JOIN vehicles  v ON b.vehicle_id  = v.vehicle_id
+            LEFT  JOIN drivers   d ON b.driver_id   = d.driver_id
+            INNER JOIN users     u ON b.created_by  = u.user_id
             WHERE 1=1
         ";
 
@@ -165,11 +165,11 @@ class BookingsRepository {
                 d.status AS driver_status,
                 u.username AS created_by_username,
                 u.role AS created_by_role
-            FROM Bookings b
-            INNER JOIN Customers c ON b.customer_id = c.customer_id
-            INNER JOIN Vehicles  v ON b.vehicle_id  = v.vehicle_id
-            LEFT  JOIN Drivers   d ON b.driver_id   = d.driver_id
-            INNER JOIN Users     u ON b.created_by  = u.user_id
+            FROM bookings b
+            INNER JOIN customers c ON b.customer_id = c.customer_id
+            INNER JOIN vehicles  v ON b.vehicle_id  = v.vehicle_id
+            LEFT  JOIN drivers   d ON b.driver_id   = d.driver_id
+            INNER JOIN users     u ON b.created_by  = u.user_id
             WHERE b.booking_id = :booking_id
             LIMIT 1
         ";
@@ -185,7 +185,7 @@ class BookingsRepository {
      * Check if a booking reference exists in the database.
      */
     public function checkReferenceExists(string $reference): bool {
-        $stmt = $this->pdo->prepare("SELECT 1 FROM Bookings WHERE booking_reference = ? LIMIT 1");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM bookings WHERE booking_reference = ? LIMIT 1");
         $stmt->execute([$reference]);
         return (bool)$stmt->fetchColumn();
     }
@@ -195,7 +195,7 @@ class BookingsRepository {
      */
     public function create(array $data): int {
         $sql = "
-            INSERT INTO Bookings (
+            INSERT INTO bookings (
                 booking_reference,
                 customer_id,
                 vehicle_id,
@@ -245,7 +245,7 @@ class BookingsRepository {
      */
     public function update(int $bookingId, array $data): bool {
         $sql = "
-            UPDATE Bookings
+            UPDATE bookings
             SET
                 customer_id          = :customer_id,
                 vehicle_id           = :vehicle_id,
@@ -278,7 +278,7 @@ class BookingsRepository {
      * Update booking status.
      */
     public function updateStatus(int $bookingId, string $status): bool {
-        $stmt = $this->pdo->prepare("UPDATE Bookings SET booking_status = :status WHERE booking_id = :booking_id");
+        $stmt = $this->pdo->prepare("UPDATE bookings SET booking_status = :status WHERE booking_id = :booking_id");
         return $stmt->execute([
             'status'     => $status,
             'booking_id' => $bookingId,
@@ -289,7 +289,7 @@ class BookingsRepository {
      * Delete a booking by ID.
      */
     public function delete(int $bookingId): bool {
-        $stmt = $this->pdo->prepare("DELETE FROM Bookings WHERE booking_id = :booking_id");
+        $stmt = $this->pdo->prepare("DELETE FROM bookings WHERE booking_id = :booking_id");
         return $stmt->execute(['booking_id' => $bookingId]);
     }
 
@@ -306,7 +306,7 @@ class BookingsRepository {
                 SUM(CASE WHEN booking_status = 'Completed' THEN 1 ELSE 0 END) AS completed_count,
                 SUM(CASE WHEN booking_status = 'Cancelled' THEN 1 ELSE 0 END) AS cancelled_count,
                 COALESCE(SUM(CASE WHEN booking_status IN ('Completed', 'Ongoing') THEN booking_amount ELSE 0 END), 0) AS total_revenue
-            FROM Bookings
+            FROM bookings
         ";
 
         $stmt = $this->pdo->query($sql);
@@ -325,7 +325,7 @@ class BookingsRepository {
      * Retrieve all customers for selection.
      */
     public function getAllCustomers(): array {
-        $sql = "SELECT customer_id, first_name, last_name, phone_number, email, is_vip, is_returning FROM Customers ORDER BY first_name ASC, last_name ASC";
+        $sql = "SELECT customer_id, first_name, last_name, phone_number, email, is_vip, is_returning FROM customers ORDER BY first_name ASC, last_name ASC";
         $stmt = $this->pdo->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -334,7 +334,7 @@ class BookingsRepository {
      * Retrieve vehicles. Optionally only available or include a specific ID.
      */
     public function getVehicles(bool $onlyAvailable = false, ?int $includeVehicleId = null): array {
-        $sql = "SELECT vehicle_id, make, model, year, license_plate, type, seating_capacity, mileage, status, image_url, suggested_rate_note FROM Vehicles";
+        $sql = "SELECT vehicle_id, make, model, year, license_plate, type, seating_capacity, mileage, status, image_url, suggested_rate_note FROM vehicles";
         $conditions = [];
         $params = [];
 
@@ -362,7 +362,7 @@ class BookingsRepository {
      * Retrieve vehicle by ID.
      */
     public function getVehicleById(int $vehicleId): ?array {
-        $stmt = $this->pdo->prepare("SELECT * FROM Vehicles WHERE vehicle_id = ? LIMIT 1");
+        $stmt = $this->pdo->prepare("SELECT * FROM vehicles WHERE vehicle_id = ? LIMIT 1");
         $stmt->execute([$vehicleId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
@@ -383,8 +383,8 @@ class BookingsRepository {
                 b.booking_status,
                 c.first_name AS customer_first_name,
                 c.last_name AS customer_last_name
-            FROM Bookings b
-            INNER JOIN Customers c ON b.customer_id = c.customer_id
+            FROM bookings b
+            INNER JOIN customers c ON b.customer_id = c.customer_id
             WHERE b.booking_status IN ('Pending', 'Confirmed', 'Ongoing')
         ";
         $params = [];
@@ -411,7 +411,7 @@ class BookingsRepository {
                 m.service_date,
                 COALESCE(m.service_end_date, m.service_date) AS service_end_date,
                 m.notes
-            FROM Maintenance m
+            FROM maintenance m
             WHERE 1=1
         ";
         $params = [];
@@ -430,7 +430,7 @@ class BookingsRepository {
      * Retrieve drivers. Optionally only available or include a specific ID.
      */
     public function getDrivers(bool $onlyAvailable = false, ?int $includeDriverId = null): array {
-        $sql = "SELECT driver_id, first_name, last_name, phone_number, license_number, status FROM Drivers";
+        $sql = "SELECT driver_id, first_name, last_name, phone_number, license_number, status FROM drivers";
         $conditions = [];
         $params = [];
 
@@ -459,7 +459,7 @@ class BookingsRepository {
      */
     public function createCustomer(array $data): int {
         $sql = "
-            INSERT INTO Customers (
+            INSERT INTO customers (
                 first_name,
                 last_name,
                 phone_number,
@@ -499,7 +499,7 @@ class BookingsRepository {
      * Update vehicle status (Available, Rented, Maintenance, Inactive).
      */
     public function updateVehicleStatus(int $vehicleId, string $status): bool {
-        $stmt = $this->pdo->prepare("UPDATE Vehicles SET status = :status WHERE vehicle_id = :vehicle_id");
+        $stmt = $this->pdo->prepare("UPDATE vehicles SET status = :status WHERE vehicle_id = :vehicle_id");
         return $stmt->execute([
             'status'     => $status,
             'vehicle_id' => $vehicleId,
@@ -510,7 +510,7 @@ class BookingsRepository {
      * Update driver status (Available, On Trip, On Leave).
      */
     public function updateDriverStatus(int $driverId, string $status): bool {
-        $stmt = $this->pdo->prepare("UPDATE Drivers SET status = :status WHERE driver_id = :driver_id");
+        $stmt = $this->pdo->prepare("UPDATE drivers SET status = :status WHERE driver_id = :driver_id");
         return $stmt->execute([
             'status'    => $status,
             'driver_id' => $driverId,

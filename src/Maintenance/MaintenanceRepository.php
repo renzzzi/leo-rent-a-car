@@ -37,8 +37,8 @@ class MaintenanceRepository {
                 v.type AS vehicle_type,
                 v.status AS vehicle_status,
                 v.image_url AS vehicle_image_url
-            FROM Maintenance m
-            INNER JOIN Vehicles v ON m.vehicle_id = v.vehicle_id
+            FROM maintenance m
+            INNER JOIN vehicles v ON m.vehicle_id = v.vehicle_id
             WHERE 1=1
         ";
 
@@ -96,8 +96,8 @@ class MaintenanceRepository {
                 v.type AS vehicle_type,
                 v.status AS vehicle_status,
                 v.image_url AS vehicle_image_url
-            FROM Maintenance m
-            INNER JOIN Vehicles v ON m.vehicle_id = v.vehicle_id
+            FROM maintenance m
+            INNER JOIN vehicles v ON m.vehicle_id = v.vehicle_id
             WHERE m.maintenance_id = :id
             LIMIT 1
         ";
@@ -114,7 +114,7 @@ class MaintenanceRepository {
      */
     public function create(array $data): int {
         $sql = "
-            INSERT INTO Maintenance (
+            INSERT INTO maintenance (
                 vehicle_id,
                 service_type,
                 service_date,
@@ -149,7 +149,7 @@ class MaintenanceRepository {
      */
     public function update(int $id, array $data): bool {
         $sql = "
-            UPDATE Maintenance
+            UPDATE maintenance
             SET
                 vehicle_id       = :vehicle_id,
                 service_type     = :service_type,
@@ -176,7 +176,7 @@ class MaintenanceRepository {
      * Delete maintenance record.
      */
     public function delete(int $id): bool {
-        $stmt = $this->pdo->prepare("DELETE FROM Maintenance WHERE maintenance_id = :id");
+        $stmt = $this->pdo->prepare("DELETE FROM maintenance WHERE maintenance_id = :id");
         return $stmt->execute(['id' => $id]);
     }
 
@@ -184,7 +184,7 @@ class MaintenanceRepository {
      * Update vehicle odometer mileage if maintenance mileage is higher.
      */
     public function updateVehicleMileageIfHigher(int $vehicleId, int $mileage): bool {
-        $stmt = $this->pdo->prepare("UPDATE Vehicles SET mileage = GREATEST(mileage, :mileage) WHERE vehicle_id = :vehicle_id");
+        $stmt = $this->pdo->prepare("UPDATE vehicles SET mileage = GREATEST(mileage, :mileage) WHERE vehicle_id = :vehicle_id");
         return $stmt->execute([
             'mileage'    => $mileage,
             'vehicle_id' => $vehicleId,
@@ -195,7 +195,7 @@ class MaintenanceRepository {
      * Update vehicle status (e.g. into or out of Maintenance).
      */
     public function updateVehicleStatus(int $vehicleId, string $status): bool {
-        $stmt = $this->pdo->prepare("UPDATE Vehicles SET status = :status WHERE vehicle_id = :vehicle_id");
+        $stmt = $this->pdo->prepare("UPDATE vehicles SET status = :status WHERE vehicle_id = :vehicle_id");
         return $stmt->execute([
             'status'     => $status,
             'vehicle_id' => $vehicleId,
@@ -206,7 +206,7 @@ class MaintenanceRepository {
      * Get vehicles list for maintenance creation dropdown.
      */
     public function getAllVehicles(): array {
-        $stmt = $this->pdo->query("SELECT vehicle_id, make, model, year, license_plate, mileage, status FROM Vehicles ORDER BY make ASC, model ASC");
+        $stmt = $this->pdo->query("SELECT vehicle_id, make, model, year, license_plate, mileage, status FROM vehicles ORDER BY make ASC, model ASC");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -217,9 +217,9 @@ class MaintenanceRepository {
         $sql = "
             SELECT
                 COUNT(*) AS total_maintenance_logs,
-                (SELECT COUNT(*) FROM Vehicles WHERE status = 'Maintenance') AS vehicles_in_maintenance,
+                (SELECT COUNT(*) FROM vehicles WHERE status = 'Maintenance') AS vehicles_in_maintenance,
                 SUM(CASE WHEN MONTH(service_date) = MONTH(CURRENT_DATE()) AND YEAR(service_date) = YEAR(CURRENT_DATE()) THEN 1 ELSE 0 END) AS logs_this_month
-            FROM Maintenance
+            FROM maintenance
         ";
 
         $stmt = $this->pdo->query($sql);
