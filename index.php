@@ -244,14 +244,14 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                 <a href="#fleet" class="hover:text-red-600 transition-colors">Our Fleet</a>
                 <a href="#services" class="hover:text-red-600 transition-colors">Services</a>
                 <a href="#how-it-works" class="hover:text-red-600 transition-colors">How It Works</a>
-                <a href="#contact" class="hover:text-red-600 transition-colors">Inquire</a>
+                <a href="#faq" class="hover:text-red-600 transition-colors">FAQ</a>
                 <a href="#about" class="hover:text-red-600 transition-colors">About</a>
             </nav>
 
             <!-- Action Buttons -->
             <div class="flex items-center gap-2.5">
-                <a href="#contact" class="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
-                    Book a Ride
+                <a href="#fleet" class="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                    View Fleet
                 </a>
                 <?php if ($isLoggedIn): ?>
                     <a href="public/index.php?view=bookings" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition-colors">
@@ -288,7 +288,7 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
             <a href="#fleet" onclick="this.parentElement.classList.add('hidden')" class="block py-1.5 hover:text-red-600">Our Fleet</a>
             <a href="#services" onclick="this.parentElement.classList.add('hidden')" class="block py-1.5 hover:text-red-600">Services</a>
             <a href="#how-it-works" onclick="this.parentElement.classList.add('hidden')" class="block py-1.5 hover:text-red-600">How It Works</a>
-            <a href="#contact" onclick="this.parentElement.classList.add('hidden')" class="block py-1.5 hover:text-red-600">Inquire</a>
+            <a href="#faq" onclick="this.parentElement.classList.add('hidden')" class="block py-1.5 hover:text-red-600">FAQ</a>
             <a href="#about" onclick="this.parentElement.classList.add('hidden')" class="block py-1.5 hover:text-red-600">About</a>
         </div>
     </header>
@@ -319,8 +319,8 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </a>
-                    <a href="#contact" class="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-xl transition-all">
-                        <span>Request a Quote</span>
+                    <a href="#how-it-works" class="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-xl transition-all">
+                        <span>How It Works</span>
                     </a>
                 </div>
 
@@ -451,7 +451,7 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
             <?php if (empty($fleet)): ?>
                 <div class="bg-white rounded-2xl p-10 border border-slate-200/80 text-center shadow-2xs">
                     <div class="text-sm font-bold text-slate-900">All vehicles are currently booked</div>
-                    <p class="text-xs text-slate-500 mt-1">Send us an inquiry below for upcoming schedule availability.</p>
+                    <p class="text-xs text-slate-500 mt-1">Please check back soon or contact our dispatch desk for upcoming schedule availability.</p>
                 </div>
             <?php else: ?>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="fleet-grid">
@@ -520,15 +520,6 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                         </div>
                     </div>
 
-                    <div class="pt-3.5 mt-3.5 border-t border-slate-100 px-1">
-                        <button
-                            type="button"
-                            onclick="selectVehicleForInquiry('<?= htmlspecialchars(addslashes($fullName)) ?>')"
-                            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 hover:bg-red-600 text-white transition-colors cursor-pointer"
-                        >
-                            Request Booking
-                        </button>
-                    </div>
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -593,8 +584,8 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                     </div>
 
                     <div class="relative pt-6 mt-6 border-t border-white/10">
-                        <a href="#contact" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors">
-                            <span>Book with a Driver</span>
+                        <a href="#faq" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-3 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors">
+                            <span>Read Our FAQ</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
                             </svg>
@@ -687,7 +678,7 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                     </div>
                     <h3 class="text-base font-bold text-slate-900">Send Dates &amp; Destination</h3>
                     <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-                        Submit your preferred pickup date, return date, service type, and destination details for your trip.
+                        Share your preferred pickup date, return date, service type, and destination with our dispatch desk.
                     </p>
                 </div>
 
@@ -709,18 +700,18 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
         </div>
     </section>
 
-    <!-- Contact / Booking Inquiry Section -->
-    <section id="contact" class="w-full py-14 sm:py-16 bg-white border-t border-slate-200/80">
+    <!-- FAQ Section -->
+    <section id="faq" class="w-full py-14 sm:py-16 bg-white border-t border-slate-200/80">
         <div class="w-full px-4 sm:px-6 lg:px-10 xl:px-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <!-- Left Info -->
             <div class="lg:col-span-5 space-y-5">
                 <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-red-600">Reserve Now</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-red-600">Good to Know</span>
                     <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
-                        Ready to Book Your Trip?
+                        Frequently Asked Questions
                     </h2>
                     <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-                        Fill out the quick booking request to generate your reservation summary, or reach out directly to our Zamboanga City dispatch desk.
+                        Quick answers about our drivers, vehicles, and service coverage. For anything else, our Zamboanga City dispatch desk is happy to help.
                     </p>
                 </div>
 
@@ -752,77 +743,53 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                 </div>
             </div>
 
-            <!-- Right Quick Inquiry Form -->
-            <div class="lg:col-span-7 bg-[#F6F7F9] rounded-3xl p-6 sm:p-8 border border-slate-200/80">
-                <form id="inquiry-form" class="space-y-4" onsubmit="handleInquirySubmit(event)">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="inq-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
-                            <input type="text" id="inq-name" required placeholder="Juan Dela Cruz" class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                        </div>
-                        <div>
-                            <label for="inq-phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile Number</label>
-                            <input type="tel" id="inq-phone" required placeholder="0917 123 4567" class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="inq-vehicle" class="block text-xs font-semibold text-slate-700 mb-1.5">Preferred Vehicle</label>
-                            <select id="inq-vehicle" class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                                <?php foreach ($fleet as $vehicle):
-                                    $vName = trim(($vehicle['make'] ?? '') . ' ' . ($vehicle['model'] ?? ''));
-                                ?>
-                                    <option value="<?= htmlspecialchars($vName) ?>"><?= htmlspecialchars($vName) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="inq-service" class="block text-xs font-semibold text-slate-700 mb-1.5">Service Type</label>
-                            <select id="inq-service" class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                                <option value="Pick Up and Drop Off">Pick Up and Drop Off</option>
-                                <option value="Hotel and Airport Transfer">Hotel and Airport Transfer</option>
-                                <option value="City Tour and Gatherings">City Tour and Gatherings</option>
-                                <option value="Out of Town Tours">Out of Town Tours</option>
-                                <option value="Company / Team Building">Company / Team Building</option>
-                                <option value="Weddings and Other Special Events">Weddings and Other Special Events</option>
-                                <option value="Company Shuttle Service">Company Shuttle Service</option>
-                                <option value="VIP Transportation">VIP Transportation</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="inq-start" class="block text-xs font-semibold text-slate-700 mb-1.5">Pickup Date</label>
-                            <input type="date" id="inq-start" required class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                        </div>
-                        <div>
-                            <label for="inq-end" class="block text-xs font-semibold text-slate-700 mb-1.5">Return Date</label>
-                            <input type="date" id="inq-end" required class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="inq-destination" class="block text-xs font-semibold text-slate-700 mb-1.5">Destination / Notes</label>
-                        <input type="text" id="inq-destination" required placeholder="e.g., Zamboanga City Tour / Pagadian City" class="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500">
-                    </div>
-
-                    <button type="submit" class="w-full py-3 px-5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors cursor-pointer">
-                        Prepare Booking Request
-                    </button>
-                </form>
-
-                <!-- Generated Booking Request Summary -->
-                <div id="inquiry-result" class="hidden mt-5 p-4 bg-white border border-emerald-200 rounded-2xl space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-emerald-700">Booking Request Ready</span>
-                        <button type="button" onclick="copyInquiryText()" class="px-3 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors cursor-pointer">
-                            Copy Summary
-                        </button>
-                    </div>
-                    <pre id="inquiry-summary" class="text-[11px] text-slate-600 whitespace-pre-wrap font-sans bg-slate-50 p-3 rounded-xl border border-slate-100"></pre>
-                </div>
+            <!-- Right FAQ Accordion -->
+            <div class="lg:col-span-7 bg-[#F6F7F9] rounded-3xl p-4 sm:p-6 border border-slate-200/80 space-y-3">
+                <?php
+                $faqs = [
+                    [
+                        'q' => 'Can I drive the vehicle myself?',
+                        'a' => 'No. Leo Rent-A-Car is chauffeur-driven only. Every rental comes with an assigned licensed, route-experienced driver for your safety and convenience.',
+                    ],
+                    [
+                        'q' => 'What types of vehicles do you have?',
+                        'a' => 'Our fleet includes city sedans, family MPVs, 4x4 SUVs, and passenger vans that seat up to 15. All units are air-conditioned, insured, and regularly serviced.',
+                    ],
+                    [
+                        'q' => 'Do you travel outside Zamboanga City?',
+                        'a' => 'Yes. Besides city rides and airport transfers, we offer out-of-town tours and provincial charters for long-distance travel.',
+                    ],
+                    [
+                        'q' => 'What services can I hire a vehicle for?',
+                        'a' => 'Pick up and drop off, hotel and airport transfers, city tours, out-of-town tours, company team building, company shuttle service, weddings and special events, and VIP transportation.',
+                    ],
+                    [
+                        'q' => 'How much does a rental cost?',
+                        'a' => 'Each vehicle in Our Fleet shows its starting rate. Final pricing depends on the vehicle, service type, route, and trip duration, so our dispatch desk will confirm the rate for your trip.',
+                    ],
+                    [
+                        'q' => 'Do you offer early or late airport pickups?',
+                        'a' => 'Our regular hours are 6:00 AM to 10:00 PM daily, but airport pickups are available 24/7 when scheduled in advance.',
+                    ],
+                ];
+                foreach ($faqs as $i => $faq):
+                ?>
+                <details class="faq-item group bg-white rounded-2xl border border-slate-200/70 open:border-red-200 open:shadow-sm transition-all" <?= $i === 0 ? 'open' : '' ?>>
+                    <summary class="flex items-center justify-between gap-4 cursor-pointer list-none px-5 py-4 [&::-webkit-details-marker]:hidden">
+                        <span class="text-xs sm:text-sm font-bold text-slate-900 group-open:text-red-600 transition-colors">
+                            <?= htmlspecialchars($faq['q']) ?>
+                        </span>
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 group-open:bg-red-600 group-open:text-white flex items-center justify-center shrink-0 transition-colors">
+                            <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/>
+                            </svg>
+                        </span>
+                    </summary>
+                    <p class="px-5 pb-4 -mt-1 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                        <?= htmlspecialchars($faq['a']) ?>
+                    </p>
+                </details>
+                <?php endforeach; ?>
             </div>
         </div>
     </section>
@@ -928,7 +895,7 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
             <div class="flex items-center gap-5">
                 <a href="#fleet" class="hover:text-white transition-colors">Fleet</a>
                 <a href="#services" class="hover:text-white transition-colors">Services</a>
-                <a href="#contact" class="hover:text-white transition-colors">Inquire</a>
+                <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
                 <a href="#about" class="hover:text-white transition-colors">About</a>
                 <a href="login.php" class="text-red-400 hover:text-red-300 font-semibold transition-colors">Operator Portal</a>
             </div>
@@ -1047,50 +1014,6 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                 });
             });
         });
-
-        // Pre-select vehicle from fleet card and scroll to inquiry form
-        function selectVehicleForInquiry(vehicleName) {
-            const select = document.getElementById('inq-vehicle');
-            for (const opt of select.options) {
-                if (opt.value === vehicleName) {
-                    opt.selected = true;
-                    break;
-                }
-            }
-            document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
-            document.getElementById('inq-name').focus();
-        }
-
-        // Generate formatted booking request summary
-        function handleInquirySubmit(event) {
-            event.preventDefault();
-            const name    = document.getElementById('inq-name').value.trim();
-            const phone   = document.getElementById('inq-phone').value.trim();
-            const vehicle = document.getElementById('inq-vehicle').value;
-            const service = document.getElementById('inq-service').value;
-            const start   = document.getElementById('inq-start').value;
-            const end     = document.getElementById('inq-end').value;
-            const dest    = document.getElementById('inq-destination').value.trim();
-
-            const summary =
-                `Leo Rent-A-Car Booking Inquiry\n` +
-                `Name: ${name}\n` +
-                `Contact: ${phone}\n` +
-                `Vehicle: ${vehicle}\n` +
-                `Service: ${service}\n` +
-                `Dates: ${start} to ${end}\n` +
-                `Destination: ${dest}`;
-
-            document.getElementById('inquiry-summary').textContent = summary;
-            document.getElementById('inquiry-result').classList.remove('hidden');
-        }
-
-        function copyInquiryText() {
-            const text = document.getElementById('inquiry-summary').textContent;
-            navigator.clipboard.writeText(text).then(() => {
-                alert('Booking summary copied! You can paste and send it to Leo Rent-A-Car.');
-            });
-        }
     </script>
 
 </body>
