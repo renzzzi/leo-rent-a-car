@@ -366,7 +366,7 @@ class VehiclesService {
     public static function resolveSuggestedRateNote(array $row): string {
         $custom = trim((string)($row['suggested_rate_note'] ?? $row['vehicle_rate_note'] ?? ''));
         if ($custom !== '') {
-            return $custom;
+            return \App\Core\Database::sanitizeRateNote($custom);
         }
 
         $model = strtolower((string)($row['model'] ?? $row['vehicle_model'] ?? ''));

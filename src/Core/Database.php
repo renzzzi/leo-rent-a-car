@@ -78,8 +78,43 @@ class Database {
             if ($stmtMaintEnd && !$stmtMaintEnd->fetch()) {
                 $pdo->exec("ALTER TABLE maintenance ADD COLUMN service_end_date DATE DEFAULT NULL AFTER service_date");
             }
+
+            // Ensure suggested_rate_note supports utf8mb4 (₱ and •) and repair any previously corrupted rows
+            $colInfo = $pdo->query("SHOW FULL COLUMNS FROM vehicles LIKE 'suggested_rate_note'")->fetch();
+            if ($colInfo && stripos((string)($colInfo['Collation'] ?? ''), 'utf8mb4') !== 0) {
+                $pdo->exec("ALTER TABLE vehicles MODIFY COLUMN suggested_rate_note TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL");
+            }
+
+            $rows = $pdo->query("SELECT vehicle_id, suggested_rate_note FROM vehicles WHERE suggested_rate_note IS NOT NULL")->fetchAll();
+            if ($rows) {
+                $upd = $pdo->prepare("UPDATE vehicles SET suggested_rate_note = :note WHERE vehicle_id = :id");
+                foreach ($rows as $r) {
+                    $orig  = (string)$r['suggested_rate_note'];
+                    $clean = self::sanitizeRateNote($orig);
+                    if ($clean !== $orig) {
+                        $upd->execute(['note' => $clean, 'id' => $r['vehicle_id']]);
+                    }
+                }
+            }
         } catch (\Throwable $e) {
             // Ignore if tables have not been initialized yet
         }
+    }
+
+    /**
+     * Normalize corrupted currency (₱) or bullet (•) characters in rate notes.
+     */
+    public static function sanitizeRateNote(string $note): string {
+        $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $note);
+        if ($clean === false) {
+            $clean = $note;
+        }
+        $clean = str_replace(['â‚±', 'â€¢'], ['₱', '•'], $clean);
+        $clean = preg_replace('/\s*[\x{FFFD}\x00-\x1F\x7F]+\s*/u', ' • ', $clean) ?? $clean;
+        $clean = preg_replace('/(?<!\w)\?(?=\d)/u', '₱', $clean) ?? $clean;
+        $clean = preg_replace('/\s+\?\s+(?=₱)/u', ' • ', $clean) ?? $clean;
+        $clean = preg_replace('/\s{2,}(?=₱)/u', ' • ', $clean) ?? $clean;
+        $clean = preg_replace('/ {2,}/', ' ', $clean) ?? $clean;
+        return trim($clean);
     }
 }

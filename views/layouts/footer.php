@@ -41,8 +41,54 @@
         </div>
     </div>
 
+    <!-- Sign Out Confirmation Modal -->
+    <div id="modal-sign-out" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop-custom overflow-y-auto" onclick="if (event.target === this) closeSignOutModal()">
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-2xl max-w-sm w-full my-auto overflow-hidden">
+            <div class="p-6 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 border border-red-100 flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Sign Out?</h3>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                        You are about to sign out of the Leo Rent-A-Car operations portal.
+                    </p>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeSignOutModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer">
+                    Cancel
+                </button>
+                <a href="index.php?logout=1" class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition-colors">
+                    Yes, Sign Out
+                </a>
+            </div>
+        </div>
+    </div>
+
     <!-- Global Dropdowns & Smooth Tab Animation Handler -->
     <script>
+        function openSignOutModal() {
+            const userMenu = document.getElementById('topbar-user-menu');
+            if (userMenu) userMenu.classList.add('hidden');
+            const mobileDrawer = document.getElementById('mobile-sidebar-drawer');
+            if (mobileDrawer) mobileDrawer.classList.add('hidden');
+            const modal = document.getElementById('modal-sign-out');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSignOutModal() {
+            const modal = document.getElementById('modal-sign-out');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeSignOutModal();
+            }
+        });
         document.addEventListener('DOMContentLoaded', function () {
             // Portal all modals directly to document.body so no parent stacking context can trap them behind header/sidebar
             document.querySelectorAll('.modal-backdrop-custom').forEach(function (modal) {

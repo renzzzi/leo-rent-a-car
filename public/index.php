@@ -28,14 +28,14 @@ spl_autoload_register(function (string $class) {
 if (isset($_GET['logout'])) {
     session_unset();
     session_destroy();
-    header('Location: ../index.php');
+    header('Location: ../login.php');
     exit;
 }
 
 // --- Authentication Gate ---
-// If not logged in, redirect to the login landing page
+// If not logged in, redirect to the login page
 if (empty($_SESSION['user_id'])) {
-    header('Location: ../index.php');
+    header('Location: ../login.php');
     exit;
 }
 

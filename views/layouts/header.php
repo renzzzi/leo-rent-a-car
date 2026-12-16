@@ -278,16 +278,16 @@ $globalSearchVal = trim((string)($_GET['search'] ?? ''));
                                 <span>Manage Staff Accounts</span>
                             </a>
                             <?php endif; ?>
-                            <a
-                                href="index.php?logout=1"
-                                onclick="return confirm('Sign out of Leo Rent-A-Car operations portal?');"
-                                class="flex items-center gap-2 px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 font-semibold"
+                            <button
+                                type="button"
+                                onclick="openSignOutModal()"
+                                class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 font-semibold cursor-pointer text-left"
                             >
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                 </svg>
                                 <span>Sign Out</span>
-                            </a>
+                            </button>
                         </div>
                     </div>
 
@@ -307,7 +307,7 @@ $globalSearchVal = trim((string)($_GET['search'] ?? ''));
                 <a href="index.php?view=users" class="nav-tab-link smooth-tab-trigger flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs <?= $currentView === 'users' ? 'bg-red-50 text-red-600 font-semibold' : 'text-slate-600 hover:bg-slate-50 font-medium' ?>">Managers</a>
             <?php endif; ?>
             <div class="pt-2 border-t border-slate-100">
-                <a href="index.php?logout=1" onclick="return confirm('Sign out of Leo Rent-A-Car operations portal?');" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-red-600 font-semibold hover:bg-red-50">Logout</a>
+                <button type="button" onclick="openSignOutModal()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-red-600 font-semibold hover:bg-red-50 text-left cursor-pointer">Logout</button>
             </div>
         </div>
 
@@ -397,14 +397,14 @@ $globalSearchVal = trim((string)($_GET['search'] ?? ''));
                                 <span>Help</span>
                             </button>
 
-                            <a href="index.php?logout=1"
-                               onclick="return confirm('Sign out of Leo Rent-A-Car operations portal?');"
-                               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs text-slate-600 hover:bg-red-50 hover:text-red-600 font-medium transition-colors">
+                            <button type="button"
+                               onclick="openSignOutModal()"
+                               class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs text-slate-600 hover:bg-red-50 hover:text-red-600 font-medium transition-colors text-left cursor-pointer">
                                 <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                                 </svg>
                                 <span>Logout</span>
-                            </a>
+                            </button>
                         </nav>
                     </div>
                 </div>
