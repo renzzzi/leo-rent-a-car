@@ -808,58 +808,67 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
             </div>
 
             <?php
-            // Replace '#' with each developer's hosted portfolio URL (e.g. 'https://your-portfolio.com')
+            // Leave 'portfolio' empty for members without a hosted portfolio yet
             $developers = [
                 [
                     'name'      => 'Alely Bitun',
                     'role'      => 'QA',
                     'initials'  => 'AB',
-                    'portfolio' => '#',
+                    'portfolio' => 'https://alybt.vercel.app/',
                 ],
                 [
                     'name'      => 'Xyrille Nuñez',
                     'role'      => 'Project Manager',
                     'initials'  => 'XN',
-                    'portfolio' => '#',
+                    'portfolio' => 'https://adsportfolio-z3qt.vercel.app/',
                 ],
                 [
                     'name'      => 'James Benedict Rojas',
                     'role'      => 'Front-End Developer',
                     'initials'  => 'JR',
-                    'portfolio' => '#',
+                    'portfolio' => 'https://jamesrojasportfolio.vercel.app/',
                 ],
                 [
                     'name'      => 'Graziella Marife Saavedra',
                     'role'      => 'Back-End Developer',
                     'initials'  => 'GS',
-                    'portfolio' => '#',
+                    'portfolio' => 'https://saavedra-portfolio.vercel.app/',
                 ],
                 [
                     'name'      => 'Micah Sedigo',
                     'role'      => 'UI/UX Designer',
                     'initials'  => 'MS',
-                    'portfolio' => '#',
+                    'portfolio' => 'https://micah2026portfolio-wheat.vercel.app/',
                 ],
                 [
                     'name'      => 'Renz David Espiritu',
                     'role'      => 'Back-End Developer',
                     'initials'  => 'RE',
-                    'portfolio' => '#',
+                    'portfolio' => 'https://renz-dev-portfolio.netlify.app/',
                 ],
             ];
             ?>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 <?php foreach ($developers as $dev):
-                    $hasUrl = !empty($dev['portfolio']) && $dev['portfolio'] !== '#';
+                    $hasUrl = !empty($dev['portfolio']);
+                    $tag    = $hasUrl ? 'a' : 'div';
                 ?>
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md transition-all flex items-center justify-between gap-4">
+                <<?= $tag ?>
+                    <?php if ($hasUrl): ?>
+                    href="<?= htmlspecialchars($dev['portfolio']) ?>"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="View <?= htmlspecialchars($dev['name']) ?>'s portfolio (opens in a new tab)"
+                    <?php endif; ?>
+                    class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-4 <?= $hasUrl ? 'cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40' : '' ?>"
+                >
                     <div class="flex items-center gap-3.5 min-w-0">
                         <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 border border-red-100 font-extrabold text-xs flex items-center justify-center shrink-0">
                             <?= htmlspecialchars($dev['initials']) ?>
                         </div>
                         <div class="min-w-0">
-                            <div class="text-sm font-bold text-slate-900 truncate">
+                            <div class="text-sm font-bold text-slate-900 leading-snug break-words">
                                 <?= htmlspecialchars($dev['name']) ?>
                             </div>
                             <div class="text-xs font-medium text-slate-500 mt-0.5">
@@ -868,17 +877,19 @@ $availableCount = count(array_filter($fleet, fn($v) => ($v['status'] ?? '') === 
                         </div>
                     </div>
 
-                    <a
-                        href="<?= htmlspecialchars($dev['portfolio']) ?>"
-                        <?= $hasUrl ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-colors <?= $hasUrl ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-slate-100 hover:bg-red-600 text-slate-700 hover:text-white' ?>"
-                    >
+                    <?php if ($hasUrl): ?>
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 bg-red-600 text-white">
                         <span>Portfolio</span>
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                         </svg>
-                    </a>
-                </div>
+                    </span>
+                    <?php else: ?>
+                    <span class="inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 bg-slate-100 text-slate-400">
+                        Coming Soon
+                    </span>
+                    <?php endif; ?>
+                </<?= $tag ?>>
                 <?php endforeach; ?>
             </div>
         </div>
